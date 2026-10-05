@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="EventManagement.Api/EventManagement.Api.csproj" />
+  <Project Path="EventManagement.Client/EventManagement.Client.csproj" />
+  <Project Path="EventManagement.Data/EventManagement.Data.csproj" />
+  <Project Path="EventManagement.Services/EventManagement.Services.csproj" />
+  <Project Path="EventManagement.Shared/EventManagement.Shared.csproj" />
+</Solution>
