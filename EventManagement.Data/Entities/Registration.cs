@@ -1,6 +1,6 @@
 ﻿using EventManagement.Shared.Enums;
 
-namespace EventManagement.Data.Model.Entities;
+namespace EventManagement.Data.Entities;
 
 public class Registration
 {

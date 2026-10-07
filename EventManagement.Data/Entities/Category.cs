@@ -1,6 +1,6 @@
 ﻿
 
-namespace EventManagement.Data.Model.Entities;
+namespace EventManagement.Data.Entities;
 
 public class Category
 {

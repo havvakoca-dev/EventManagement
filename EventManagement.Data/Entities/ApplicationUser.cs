@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 
-namespace EventManagement.Data.Model.Entities;
+namespace EventManagement.Data.Entities;
 
 public class ApplicationUser : IdentityUser
 {
