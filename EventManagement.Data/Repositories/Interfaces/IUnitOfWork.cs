@@ -2,7 +2,7 @@
 
 namespace EventManagement.Data.Repositories.Interfaces;
 
-public interface IUnitOfWork : IDisposable
+public interface IUnitOfWork 
 {
         IEventRepository Events { get; }
         ICategoryRepository Categories { get; }
