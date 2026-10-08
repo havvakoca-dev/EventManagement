@@ -1,0 +1,21 @@
+﻿using EventManagement.Shared.Enums;
+
+
+namespace EventManagement.Data.Entities;
+
+public class OrganizerRequest
+{
+    public int Id { get; set; }
+
+ 
+    public string UserId { get; set; } = string.Empty;
+    public ApplicationUser User { get; set; } = null!;
+
+    public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
+
+    public RequestStatus Status { get; set; } = RequestStatus.Pending;
+
+
+    public DateTime? ReviewedAt { get; set; }
+    public string? ReviewedByUserId { get; set; }
+}
