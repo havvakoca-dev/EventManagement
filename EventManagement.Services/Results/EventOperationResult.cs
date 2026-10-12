@@ -4,5 +4,6 @@ public enum EventOperationResult
 {
     Success,
     NotFound,
-    Forbidden
+    Forbidden,
+    InvalidState
 }
