@@ -63,6 +63,7 @@ public class EventRepository : GenericRepository<Event>, IEventRepository
         var totalCount = await query.CountAsync();
 
         var items = await query
+            .OrderBy(e =>e.StartDate)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
