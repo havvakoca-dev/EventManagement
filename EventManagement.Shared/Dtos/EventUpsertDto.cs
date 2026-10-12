@@ -1,0 +1,35 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace EventManagement.Shared.Dtos;
+
+// Input model for creating and updating an event.
+// OrganizerId, Status and CreatedAt are intentionally absent: the server sets them.
+public class EventUpsertDto
+{
+    [Required, StringLength(200)]
+    public string Title { get; set; } = string.Empty;
+
+    [Required, StringLength(4000)]
+    public string Description { get; set; } = string.Empty;
+
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int Capacity { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int CategoryId { get; set; }
+
+    [Required, StringLength(100)]
+    public string VenueName { get; set; } = string.Empty;
+
+    [Required, StringLength(500)]
+    public string VenueStreet { get; set; } = string.Empty;
+
+    [Required, StringLength(100)]
+    public string VenueCity { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string? VenuePostalCode { get; set; }
+}
