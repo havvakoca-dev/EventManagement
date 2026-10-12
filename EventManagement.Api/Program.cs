@@ -3,6 +3,8 @@ using EventManagement.Data.Entities;
 using EventManagement.Data.Repositories.Implementations;
 using EventManagement.Data.Repositories.Interfaces;
 using EventManagement.Data.Seeding;
+using EventManagement.Services.Implementations;
+using EventManagement.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,6 +38,12 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Seeder
 builder.Services.AddScoped<DbSeeder>();
 
+//service
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<IOrganizerRequestService, OrganizerRequestService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+
 var app = builder.Build();
 
 // Seed the admin user from configuration (User Secrets locally, environment variables in production).
@@ -53,11 +61,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
 
 app.UseHttpsRedirection();
 
