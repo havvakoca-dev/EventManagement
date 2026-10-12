@@ -4,5 +4,7 @@ public enum OrganizerRequestResult
 {
     Success,
     AlreadyPending,
-    NotFound
+    AlreadyOrganizer,
+    NotFound,
+    InvalidState
 }

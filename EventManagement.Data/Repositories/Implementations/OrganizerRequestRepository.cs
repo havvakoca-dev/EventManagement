@@ -17,6 +17,7 @@ namespace EventManagement.Data.Repositories.Implementations
             return await _dbSet
                 .Include(r => r.User)
                 .Where(r => r.Status == RequestStatus.Pending)
+                .OrderBy(r => r.RequestedAt)
                 .ToListAsync();
         }
     }
