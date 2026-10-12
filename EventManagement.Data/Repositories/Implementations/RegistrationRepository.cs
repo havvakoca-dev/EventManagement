@@ -29,7 +29,6 @@ public class RegistrationRepository :GenericRepository<Registration>, IRegistrat
         var query = _dbSet
             .Include(r => r.Event).ThenInclude(e => e.Category)
             .Include(r => r.Event).ThenInclude(e => e.Venue)
-            .Where(r => r.UserId == userId)
              .Where(r => r.UserId == userId && r.Status != RegistrationStatus.Cancelled)
             .OrderBy(r => r.Event.StartDate);
 

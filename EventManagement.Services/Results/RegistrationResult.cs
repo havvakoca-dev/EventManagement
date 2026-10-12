@@ -4,6 +4,7 @@ public enum RegistrationResult
 {
     Success,
     EventNotFound,
+    EventNotOpen,
     OrganizerCannotRegister,
     AlreadyRegistered,
     Waitlisted,
