@@ -3,7 +3,7 @@
 GET {{host}}/api/events
 
 ### Get one event
-GET {{host}}/api/events/1
+GET {{host}}/api/events/3
 
 ### Cancel event 1 (Published -> Cancelled, expect 204)
 POST {{host}}/api/events/1/cancel
@@ -79,3 +79,5 @@ Content-Type: application/json
   "capacity": 10, "categoryId": 1,
   "venueName": "x", "venueStreet": "x", "venueCity": "x", "venuePostalCode": "1000"
 }
+### List categories (expect 10)
+GET {{host}}/api/categories
