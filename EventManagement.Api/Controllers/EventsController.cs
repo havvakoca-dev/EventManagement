@@ -68,4 +68,10 @@ public class EventsController(IEventService eventService) : ControllerBase
             _ => StatusCode(StatusCodes.Status500InternalServerError)
         };
     }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await eventService.DeleteEventAsync(id, TempUserId, TempIsAdmin);
+        return ToActionResult(result, id);
+    }
 }
