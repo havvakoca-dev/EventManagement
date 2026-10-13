@@ -1,6 +1,54 @@
-@EventManagement.Api_HostAddress = http://localhost:5299
+@host = http://localhost:5299
+### List events
+GET {{host}}/api/events
 
-GET {{EventManagement.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Get one event
+GET {{host}}/api/events/1
 
-###
+### Cancel event 1 (Published -> Cancelled, expect 204)
+POST {{host}}/api/events/1/cancel
+
+### Cancel again (already Cancelled, expect 409)
+POST {{host}}/api/events/1/cancel
+
+### Publish event 1 (Cancelled cannot be published, expect 409)
+POST {{host}}/api/events/1/publish
+
+### Delete event 2 (Published, only Draft can be deleted, expect 409)
+DELETE {{host}}/api/events/2
+
+### Cancel unknown event (expect 404)
+POST {{host}}/api/events/999/cancel
+### Create event (expect 201)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "title": "Test Event",
+  "description": "Created from the http file.",
+  "startDate": "2027-03-01T18:00:00",
+  "endDate": "2027-03-01T21:00:00",
+  "capacity": 50,
+  "categoryId": 1,
+  "venueName": "Test Venue",
+  "venueStreet": "Teststraat 1",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
+
+### Create with unknown category (expect 400)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "title": "Bad Category",
+  "description": "x",
+  "startDate": "2027-03-01T18:00:00",
+  "endDate": "2027-03-01T21:00:00",
+  "capacity": 50,
+  "categoryId": 999,
+  "venueName": "Test Venue",
+  "venueStreet": "Teststraat 1",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}

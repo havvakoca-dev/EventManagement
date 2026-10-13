@@ -8,10 +8,10 @@ namespace EventManagement.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class EventsController(IEventService eventService) : ControllerBase
+public class EventsController(IEventService eventService, ICategoryService categoryService) : ControllerBase
 {
     // TEMPORARY: replaced by the logged-in user once JWT is added.
-    private const string TempUserId = "temp-admin";
+    private const string TempUserId = "b2c3d4e5-0001-4000-8000-000000000001";
     private const bool TempIsAdmin = true;
 
     [HttpGet]
@@ -30,6 +30,18 @@ public class EventsController(IEventService eventService) : ControllerBase
             return NotFound(new ProblemDetails { Title = "Event not found", Detail = $"No event with id {id}." });
 
         return Ok(ev);
+    }
+    [HttpPost]
+    public async Task<ActionResult<EventDto>> Create(EventUpsertDto dto)
+    {
+        if (!await categoryService.ExistsAsync(dto.CategoryId))
+        {
+            ModelState.AddModelError(nameof(dto.CategoryId), "Category does not exist.");
+            return ValidationProblem(ModelState);
+        }
+
+        var created = await eventService.CreateEventAsync(dto, TempUserId);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpPost("{id:int}/publish")]
