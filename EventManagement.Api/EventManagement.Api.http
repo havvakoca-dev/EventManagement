@@ -15,7 +15,7 @@ POST {{host}}/api/events/1/cancel
 POST {{host}}/api/events/1/publish
 
 ### Delete event 2 (Published, only Draft can be deleted, expect 409)
-DELETE {{host}}/api/events/2
+DELETE {{host}}/api/events/7
 
 ### Cancel unknown event (expect 404)
 POST {{host}}/api/events/999/cancel
@@ -51,4 +51,31 @@ Content-Type: application/json
   "venueStreet": "Teststraat 1",
   "venueCity": "Leuven",
   "venuePostalCode": "3000"
+}
+### Update event (use an id that exists, expect 204)
+PUT {{host}}/api/events/3
+Content-Type: application/json
+
+{
+  "title": "Leuven Theatre Evening (updated)",
+  "description": "Updated from the http file.",
+  "startDate": "2026-12-05T19:30:00",
+  "endDate": "2026-12-05T22:00:00",
+  "capacity": 300,
+  "categoryId": 9,
+  "venueName": "Stadsschouwburg Leuven",
+  "venueStreet": "Naamsestraat 96",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
+
+### Update unknown event (expect 404)
+PUT {{host}}/api/events/999
+Content-Type: application/json
+
+{
+  "title": "x", "description": "x",
+  "startDate": "2027-03-01T18:00:00", "endDate": "2027-03-01T21:00:00",
+  "capacity": 10, "categoryId": 1,
+  "venueName": "x", "venueStreet": "x", "venueCity": "x", "venuePostalCode": "1000"
 }

@@ -43,6 +43,18 @@ public class EventsController(IEventService eventService, ICategoryService categ
         var created = await eventService.CreateEventAsync(dto, TempUserId);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, EventUpsertDto dto)
+    {
+        if (!await categoryService.ExistsAsync(dto.CategoryId))
+        {
+            ModelState.AddModelError(nameof(dto.CategoryId), "Category does not exist.");
+            return ValidationProblem(ModelState);
+        }
+
+        var result = await eventService.UpdateEventAsync(id, dto, TempUserId, TempIsAdmin);
+        return ToActionResult(result, id);
+    }
 
     [HttpPost("{id:int}/publish")]
     public async Task<IActionResult> Publish(int id)
