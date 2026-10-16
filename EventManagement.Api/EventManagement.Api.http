@@ -81,3 +81,18 @@ Content-Type: application/json
 }
 ### List categories (expect 10)
 GET {{host}}/api/categories
+
+### Register for event 2 (expect 204)
+POST {{host}}/api/events/2/registrations
+
+### Register again (expect 409)
+POST {{host}}/api/events/2/registrations
+
+### Cancel registration (expect 204)
+DELETE {{host}}/api/events/2/registrations
+
+### Cancel again (expect 404, probably)
+DELETE {{host}}/api/events/2/registrations
+
+### Register for unknown event (expect 404)
+POST {{host}}/api/events/999/registrations
