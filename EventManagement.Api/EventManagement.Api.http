@@ -1,4 +1,6 @@
-@host = http://localhost:5299
+@host = https://localhost:7267
+@token =
+
 ### List events
 GET {{host}}/api/events
 
@@ -82,17 +84,121 @@ Content-Type: application/json
 ### List categories (expect 10)
 GET {{host}}/api/categories
 
+
+
 ### Register for event 2 (expect 204)
 POST {{host}}/api/events/2/registrations
+Authorization: Bearer {{token}}
+
+
 
 ### Register again (expect 409)
 POST {{host}}/api/events/2/registrations
+Authorization: Bearer {{token}}
 
 ### Cancel registration (expect 204)
 DELETE {{host}}/api/events/2/registrations
+Authorization: Bearer {{token}}
 
 ### Cancel again (expect 404, probably)
 DELETE {{host}}/api/events/2/registrations
+Authorization: Bearer {{token}}
 
 ### Register for unknown event (expect 404)
 POST {{host}}/api/events/999/registrations
+Authorization: Bearer {{token}}
+
+ ### Register new account (expect 201)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "fullName": "Test User"
+}
+
+### Register same email again (expect 409)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "fullName": "Test User"
+}
+
+### Register with weak password (expect 400)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "weak@example.com",
+  "password": "abc",
+  "fullName": "Weak Password"
+}
+
+### Login with correct password (expect 200 and a token)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login with wrong password (expect 401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test.user@example.com",
+  "password": "Wrong1234!"
+}
+
+### Login with unknown email (expect 401)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+   "email": "nobody@example.com",
+  "password": "{{password}}"
+}
+
+### Create without token (expect 401)
+POST {{host}}/api/events
+Content-Type: application/json
+
+{
+  "title": "x"
+}
+
+### Create as Participant (expect 403)
+POST {{host}}/api/events
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "x"
+}
+### My registrations, default paging (expect 200 with test.user2's registrations)
+GET {{host}}/api/my-events/registrations
+Authorization: Bearer {{token}}
+
+### My registrations, page 1 with 5 items per page (expect 200)
+GET {{host}}/api/my-events/registrations?pageNumber=1&pageSize=5
+Authorization: Bearer {{token}}
+
+### My registrations without token (expect 401)
+GET {{host}}/api/my-events/registrations
+
+### My registrations with invalid pageSize (expect 400)
+GET {{host}}/api/my-events/registrations?pageSize=500
+Authorization: Bearer {{token}}
+
+### My organized events as Participant (expect 403)
+GET {{host}}/api/my-events/organized
+Authorization: Bearer {{token}}
+
+### My organized events without token (expect 401)
+GET {{host}}/api/my-events/organized

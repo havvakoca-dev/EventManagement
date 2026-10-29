@@ -1,27 +1,32 @@
 using EventManagement.Services.Interfaces;
 using EventManagement.Services.Results;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace EventManagement.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/events/{eventId:int}/registrations")]
 public class RegistrationsController(IRegistrationService registrationService) : ControllerBase
 {
-    // TEMPORARY: replaced by the logged-in user once JWT is added.
-    private const string TempUserId = "e983cecb-4b4c-4e8c-87c1-6d80adeec20a";
+    // The logged-in user's id, taken from the JWT "NameIdentifier" claim.
+    private string CurrentUserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? throw new InvalidOperationException("NameIdentifier claim is missing.");
 
     [HttpPost]
     public async Task<IActionResult> Register(int eventId)
     {
-        var result = await registrationService.RegisterAsync(eventId, TempUserId);
+        var result = await registrationService.RegisterAsync(eventId, CurrentUserId);
         return ToActionResult(result, eventId);
     }
 
     [HttpDelete]
     public async Task<IActionResult> Cancel(int eventId)
     {
-        var result = await registrationService.CancelAsync(eventId, TempUserId);
+        var result = await registrationService.CancelAsync(eventId, CurrentUserId);
         return ToActionResult(result, eventId);
     }
 
