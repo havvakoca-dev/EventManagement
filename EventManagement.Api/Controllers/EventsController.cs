@@ -1,19 +1,27 @@
+using System.Security.Claims;
 using EventManagement.Services.Interfaces;
 using EventManagement.Services.Results;
-using Microsoft.AspNetCore.Mvc;
 using EventManagement.Shared.Common;
 using EventManagement.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace EventManagement.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class EventsController(IEventService eventService, ICategoryService categoryService) : ControllerBase
 {
-    // TEMPORARY: replaced by the logged-in user once JWT is added.
-    private const string TempUserId = "b2c3d4e5-0001-4000-8000-000000000001";
-    private const bool TempIsAdmin = true;
+    // The logged-in user's id, from the JWT "NameIdentifier" claim.
+    private string CurrentUserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? throw new InvalidOperationException("NameIdentifier claim is missing.");
 
+    // Admins can manage any event; the service checks this flag.
+    private bool IsAdmin => User.IsInRole("Admin");
+
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<PagedResult<EventDto>>> GetAll([FromQuery] EventFilter filter)
     {
@@ -21,6 +29,7 @@ public class EventsController(IEventService eventService, ICategoryService categ
         return Ok(events);
     }
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EventDto>> GetById(int id)
     {
@@ -31,6 +40,8 @@ public class EventsController(IEventService eventService, ICategoryService categ
 
         return Ok(ev);
     }
+
+    [Authorize(Roles = "Organizer,Admin")]
     [HttpPost]
     public async Task<ActionResult<EventDto>> Create(EventUpsertDto dto)
     {
@@ -40,9 +51,11 @@ public class EventsController(IEventService eventService, ICategoryService categ
             return ValidationProblem(ModelState);
         }
 
-        var created = await eventService.CreateEventAsync(dto, TempUserId);
+        var created = await eventService.CreateEventAsync(dto, CurrentUserId);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
+
+    [Authorize(Roles = "Organizer,Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, EventUpsertDto dto)
     {
@@ -52,23 +65,34 @@ public class EventsController(IEventService eventService, ICategoryService categ
             return ValidationProblem(ModelState);
         }
 
-        var result = await eventService.UpdateEventAsync(id, dto, TempUserId, TempIsAdmin);
+        var result = await eventService.UpdateEventAsync(id, dto, CurrentUserId, IsAdmin);
         return ToActionResult(result, id);
     }
 
+    [Authorize(Roles = "Organizer,Admin")]
     [HttpPost("{id:int}/publish")]
     public async Task<IActionResult> Publish(int id)
     {
-        var result = await eventService.PublishEventAsync(id, TempUserId, TempIsAdmin);
+        var result = await eventService.PublishEventAsync(id, CurrentUserId, IsAdmin);
         return ToActionResult(result, id);
     }
 
+    [Authorize(Roles = "Organizer,Admin")]
     [HttpPost("{id:int}/cancel")]
     public async Task<IActionResult> Cancel(int id)
     {
-        var result = await eventService.CancelEventAsync(id, TempUserId, TempIsAdmin);
+        var result = await eventService.CancelEventAsync(id, CurrentUserId, IsAdmin);
         return ToActionResult(result, id);
     }
+
+    [Authorize(Roles = "Organizer,Admin")]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await eventService.DeleteEventAsync(id, CurrentUserId, IsAdmin);
+        return ToActionResult(result, id);
+    }
+
     private IActionResult ToActionResult(EventOperationResult result, int id)
     {
         return result switch
@@ -91,11 +115,5 @@ public class EventsController(IEventService eventService, ICategoryService categ
             }),
             _ => StatusCode(StatusCodes.Status500InternalServerError)
         };
-    }
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var result = await eventService.DeleteEventAsync(id, TempUserId, TempIsAdmin);
-        return ToActionResult(result, id);
     }
 }
