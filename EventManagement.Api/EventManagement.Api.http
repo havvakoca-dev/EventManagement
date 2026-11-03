@@ -1,61 +1,48 @@
 @host = https://localhost:7267
-@token =
+@participantToken =
+@organizerToken =
+@submitterToken =
+@adminToken =
+@user5Token =
+@requestId =
+@eventId =
 
-### List events
+### ===== Events (public) =====
+
+### List events (expect 200)
 GET {{host}}/api/events
 
-### Get one event
+### Get one event (expect 200)
 GET {{host}}/api/events/3
 
-### Cancel event 1 (Published -> Cancelled, expect 204)
-POST {{host}}/api/events/1/cancel
+### List categories (expect 10)
+GET {{host}}/api/categories
 
-### Cancel again (already Cancelled, expect 409)
-POST {{host}}/api/events/1/cancel
+### ===== Admin event management =====
 
-### Publish event 1 (Cancelled cannot be published, expect 409)
-POST {{host}}/api/events/1/publish
+### Cancel event 4 as Admin (Published -> Cancelled, expect 204)
+POST {{host}}/api/events/4/cancel
+Authorization: Bearer {{adminToken}}
 
-### Delete event 2 (Published, only Draft can be deleted, expect 409)
+### Cancel again as Admin (already Cancelled, expect 409)
+POST {{host}}/api/events/4/cancel
+Authorization: Bearer {{adminToken}}
+
+### Publish event 4 as Admin (Cancelled cannot be published, expect 409)
+POST {{host}}/api/events/4/publish
+Authorization: Bearer {{adminToken}}
+
+### Delete event 7 as Admin (only Draft can be deleted, expect 409 or 404)
 DELETE {{host}}/api/events/7
+Authorization: Bearer {{adminToken}}
 
-### Cancel unknown event (expect 404)
+### Cancel unknown event as Admin (expect 404)
 POST {{host}}/api/events/999/cancel
-### Create event (expect 201)
-POST {{host}}/api/events
-Content-Type: application/json
+Authorization: Bearer {{adminToken}}
 
-{
-  "title": "Test Event",
-  "description": "Created from the http file.",
-  "startDate": "2027-03-01T18:00:00",
-  "endDate": "2027-03-01T21:00:00",
-  "capacity": 50,
-  "categoryId": 1,
-  "venueName": "Test Venue",
-  "venueStreet": "Teststraat 1",
-  "venueCity": "Leuven",
-  "venuePostalCode": "3000"
-}
-
-### Create with unknown category (expect 400)
-POST {{host}}/api/events
-Content-Type: application/json
-
-{
-  "title": "Bad Category",
-  "description": "x",
-  "startDate": "2027-03-01T18:00:00",
-  "endDate": "2027-03-01T21:00:00",
-  "capacity": 50,
-  "categoryId": 999,
-  "venueName": "Test Venue",
-  "venueStreet": "Teststraat 1",
-  "venueCity": "Leuven",
-  "venuePostalCode": "3000"
-}
-### Update event (use an id that exists, expect 204)
+### Update event 3 as Admin (admin may edit any event, expect 204)
 PUT {{host}}/api/events/3
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -71,8 +58,53 @@ Content-Type: application/json
   "venuePostalCode": "3000"
 }
 
-### Update unknown event (expect 404)
+### Create event as Admin (expect 201, copy the id into @eventId)
+POST {{host}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Admin Test Event",
+  "description": "Created by admin.",
+  "startDate": "2027-04-01T18:00:00",
+  "endDate": "2027-04-01T21:00:00",
+  "capacity": 20,
+  "categoryId": 1,
+  "venueName": "Test Venue",
+  "venueStreet": "Teststraat 1",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
+
+### Publish event created by Admin (expect 204)
+POST {{host}}/api/events/{{eventId}}/publish
+Authorization: Bearer {{adminToken}}
+
+### Admin registers for own event (Organizer rule applies, expect 403)
+POST {{host}}/api/events/{{eventId}}/registrations
+Authorization: Bearer {{adminToken}}
+
+### Update event 3 as Organizer (not the owner, expect 403)
+PUT {{host}}/api/events/3
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{
+  "title": "Leuven Theatre Evening (updated)",
+  "description": "Updated from the http file.",
+  "startDate": "2026-12-05T19:30:00",
+  "endDate": "2026-12-05T22:00:00",
+  "capacity": 300,
+  "categoryId": 9,
+  "venueName": "Stadsschouwburg Leuven",
+  "venueStreet": "Naamsestraat 96",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
+
+### Update unknown event as Admin (expect 404)
 PUT {{host}}/api/events/999
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -81,41 +113,110 @@ Content-Type: application/json
   "capacity": 10, "categoryId": 1,
   "venueName": "x", "venueStreet": "x", "venueCity": "x", "venuePostalCode": "1000"
 }
-### List categories (expect 10)
-GET {{host}}/api/categories
 
+### ===== Organizer event management =====
 
+### Create event as Organizer (expect 201, copy the id into @eventId)
+POST {{host}}/api/events
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
 
-### Register for event 2 (expect 204)
-POST {{host}}/api/events/2/registrations
-Authorization: Bearer {{token}}
+{
+  "title": "Test Event",
+  "description": "Created from the http file.",
+  "startDate": "2027-03-01T18:00:00",
+  "endDate": "2027-03-01T21:00:00",
+  "capacity": 50,
+  "categoryId": 1,
+  "venueName": "Test Venue",
+  "venueStreet": "Teststraat 1",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
 
+### Create with unknown category as Organizer (expect 400)
+POST {{host}}/api/events
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
 
+{
+  "title": "Bad Category",
+  "description": "x",
+  "startDate": "2027-03-01T18:00:00",
+  "endDate": "2027-03-01T21:00:00",
+  "capacity": 50,
+  "categoryId": 999,
+  "venueName": "Test Venue",
+  "venueStreet": "Teststraat 1",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
 
-### Register again (expect 409)
-POST {{host}}/api/events/2/registrations
-Authorization: Bearer {{token}}
+### Publish own event as Organizer (expect 204)
+POST {{host}}/api/events/{{eventId}}/publish
+Authorization: Bearer {{organizerToken}}
 
-### Cancel registration (expect 204)
-DELETE {{host}}/api/events/2/registrations
-Authorization: Bearer {{token}}
+### Cancel own event as Organizer (expect 204)
+POST {{host}}/api/events/{{eventId}}/cancel
+Authorization: Bearer {{organizerToken}}
 
-### Cancel again (expect 404, probably)
-DELETE {{host}}/api/events/2/registrations
-Authorization: Bearer {{token}}
+### Cancel event 1 as Organizer (not the owner, expect 403)
+POST {{host}}/api/events/1/cancel
+Authorization: Bearer {{organizerToken}}
 
-### Register for unknown event (expect 404)
-POST {{host}}/api/events/999/registrations
-Authorization: Bearer {{token}}
+### ===== Participant accounts =====
 
- ### Register new account (expect 201)
+### Register participant test.user3 (expect 201)
 POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "email": "{{email}}",
-  "password": "{{password}}",
-  "fullName": "Test User"
+  "email": "test.user3@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD",
+  "fullName": "Test User 3"
+}
+
+### Login as participant test.user3 (expect 200, copy token to @participantToken)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test.user3@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD"
+}
+
+### ===== Registrations (participant) =====
+
+### Register for event 2 (expect 204)
+POST {{host}}/api/events/2/registrations
+Authorization: Bearer {{participantToken}}
+
+### Register again (expect 409)
+POST {{host}}/api/events/2/registrations
+Authorization: Bearer {{participantToken}}
+
+### Cancel registration (expect 204)
+DELETE {{host}}/api/events/2/registrations
+Authorization: Bearer {{participantToken}}
+
+### Cancel again (expect 404)
+DELETE {{host}}/api/events/2/registrations
+Authorization: Bearer {{participantToken}}
+
+### Register for unknown event (expect 404)
+POST {{host}}/api/events/999/registrations
+Authorization: Bearer {{participantToken}}
+
+### ===== Auth =====
+
+### Register new account (expect 201)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "newuser{{$timestamp}}@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD",
+  "fullName": "New User"
 }
 
 ### Register same email again (expect 409)
@@ -123,8 +224,8 @@ POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "email": "{{email}}",
-  "password": "{{password}}",
+  "email": "test.user2@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD",
   "fullName": "Test User"
 }
 
@@ -138,13 +239,13 @@ Content-Type: application/json
   "fullName": "Weak Password"
 }
 
-### Login with correct password (expect 200 and a token)
+### Login as test.user2 (Organizer, expect 200, copy token to @organizerToken)
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "{{email}}",
-  "password": "{{password}}"
+  "email": "test.user2@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD"
 }
 
 ### Login with wrong password (expect 401)
@@ -152,7 +253,7 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "test.user@example.com",
+  "email": "test.user2@example.com",
   "password": "Wrong1234!"
 }
 
@@ -161,8 +262,8 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-   "email": "nobody@example.com",
-  "password": "{{password}}"
+  "email": "nobody@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD"
 }
 
 ### Create without token (expect 401)
@@ -175,30 +276,151 @@ Content-Type: application/json
 
 ### Create as Participant (expect 403)
 POST {{host}}/api/events
-Authorization: Bearer {{token}}
+Authorization: Bearer {{participantToken}}
 Content-Type: application/json
 
 {
   "title": "x"
 }
-### My registrations, default paging (expect 200 with test.user2's registrations)
-GET {{host}}/api/my-events/registrations
-Authorization: Bearer {{token}}
 
-### My registrations, page 1 with 5 items per page (expect 200)
+### ===== My events =====
+
+### My registrations as Participant (expect 200)
+GET {{host}}/api/my-events/registrations
+Authorization: Bearer {{participantToken}}
+
+### My registrations, page 1 with 5 items (expect 200)
 GET {{host}}/api/my-events/registrations?pageNumber=1&pageSize=5
-Authorization: Bearer {{token}}
+Authorization: Bearer {{participantToken}}
 
 ### My registrations without token (expect 401)
 GET {{host}}/api/my-events/registrations
 
 ### My registrations with invalid pageSize (expect 400)
 GET {{host}}/api/my-events/registrations?pageSize=500
-Authorization: Bearer {{token}}
+Authorization: Bearer {{participantToken}}
 
 ### My organized events as Participant (expect 403)
 GET {{host}}/api/my-events/organized
-Authorization: Bearer {{token}}
+Authorization: Bearer {{participantToken}}
 
 ### My organized events without token (expect 401)
 GET {{host}}/api/my-events/organized
+
+### My organized events as Organizer (expect 200)
+GET {{host}}/api/my-events/organized
+Authorization: Bearer {{organizerToken}}
+
+### ===== Organizer requests =====
+
+### Register test.user4 (expect 201)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "test.user4@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD",
+  "fullName": "Test User 4"
+}
+
+### Login as test.user4 (expect 200, copy token to @submitterToken)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test.user4@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD"
+}
+
+### Submit organizer request as test.user4 (expect 202)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{submitterToken}}
+
+### Submit again while pending (expect 409)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{submitterToken}}
+
+### Submit without token (expect 401)
+POST {{host}}/api/organizer-requests
+
+### Pending list as Participant (expect 403)
+GET {{host}}/api/organizer-requests/pending
+Authorization: Bearer {{participantToken}}
+
+### Login as Admin (expect 200, copy token to @adminToken)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "REPLACE_WITH_ADMIN_EMAIL",
+  "password": "REPLACE_WITH_ADMIN_PASSWORD"
+}
+
+### Pending list as Admin (expect 200, copy test.user4 request id to @requestId)
+GET {{host}}/api/organizer-requests/pending
+Authorization: Bearer {{adminToken}}
+
+### Approve as Admin (expect 204)
+POST {{host}}/api/organizer-requests/{{requestId}}/approve
+Authorization: Bearer {{adminToken}}
+
+### Approve again (expect 409)
+POST {{host}}/api/organizer-requests/{{requestId}}/approve
+Authorization: Bearer {{adminToken}}
+
+### Submit as test.user4 after approval (expect 409, AlreadyOrganizer)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{submitterToken}}
+
+### Register test.user5 for the reject test (expect 201)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "test.user5@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD",
+  "fullName": "Test User 5"
+}
+
+### Login as test.user5 (expect 200, copy token to @user5Token)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test.user5@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD"
+}
+
+### Submit organizer request as test.user5 (expect 202)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{user5Token}}
+
+### Pending list as Admin (expect 200, copy test.user5's request id to @requestId)
+GET {{host}}/api/organizer-requests/pending
+Authorization: Bearer {{adminToken}}
+
+### Reject as Admin (expect 204)
+POST {{host}}/api/organizer-requests/{{requestId}}/reject
+Authorization: Bearer {{adminToken}}
+
+### ===== Waitlist test (event 6, capacity 2) =====
+
+### test.user3 registers for event 6 (expect 204)
+POST {{host}}/api/events/6/registrations
+Authorization: Bearer {{participantToken}}
+
+### test.user4 registers for event 6 (expect 202, Waitlisted when the event is full)
+POST {{host}}/api/events/6/registrations
+Authorization: Bearer {{submitterToken}}
+
+### test.user5 registers for event 6 (expect 202, second on the waiting list)
+POST {{host}}/api/events/6/registrations
+Authorization: Bearer {{user5Token}}
+
+### test.user3 cancels registration for event 6, test.user4 should be promoted (expect 204)
+DELETE {{host}}/api/events/6/registrations
+Authorization: Bearer {{participantToken}}
+
+### test.user4 checks registrations, should now be Confirmed (promoted from waitlist)
+GET {{host}}/api/my-events/registrations
+Authorization: Bearer {{submitterToken}}
