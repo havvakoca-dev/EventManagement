@@ -3,7 +3,8 @@
 @organizerToken =
 @submitterToken =
 @adminToken =
-@requestId = 1
+@user5Token =
+@requestId =
 @eventId =
 
 ### ===== Events (public) =====
@@ -19,16 +20,16 @@ GET {{host}}/api/categories
 
 ### ===== Admin event management =====
 
-### Cancel event 1 as Admin (Published -> Cancelled, expect 204)
-POST {{host}}/api/events/1/cancel
+### Cancel event 4 as Admin (Published -> Cancelled, expect 204)
+POST {{host}}/api/events/4/cancel
 Authorization: Bearer {{adminToken}}
 
 ### Cancel again as Admin (already Cancelled, expect 409)
-POST {{host}}/api/events/1/cancel
+POST {{host}}/api/events/4/cancel
 Authorization: Bearer {{adminToken}}
 
-### Publish event 1 as Admin (Cancelled cannot be published, expect 409)
-POST {{host}}/api/events/1/publish
+### Publish event 4 as Admin (Cancelled cannot be published, expect 409)
+POST {{host}}/api/events/4/publish
 Authorization: Bearer {{adminToken}}
 
 ### Delete event 7 as Admin (only Draft can be deleted, expect 409 or 404)
@@ -56,6 +57,32 @@ Content-Type: application/json
   "venueCity": "Leuven",
   "venuePostalCode": "3000"
 }
+
+### Create event as Admin (expect 201, copy the id into @eventId)
+POST {{host}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Admin Test Event",
+  "description": "Created by admin.",
+  "startDate": "2027-04-01T18:00:00",
+  "endDate": "2027-04-01T21:00:00",
+  "capacity": 20,
+  "categoryId": 1,
+  "venueName": "Test Venue",
+  "venueStreet": "Teststraat 1",
+  "venueCity": "Leuven",
+  "venuePostalCode": "3000"
+}
+
+### Publish event created by Admin (expect 204)
+POST {{host}}/api/events/{{eventId}}/publish
+Authorization: Bearer {{adminToken}}
+
+### Admin registers for own event (Organizer rule applies, expect 403)
+POST {{host}}/api/events/{{eventId}}/registrations
+Authorization: Bearer {{adminToken}}
 
 ### Update event 3 as Organizer (not the owner, expect 403)
 PUT {{host}}/api/events/3
@@ -345,6 +372,55 @@ Authorization: Bearer {{adminToken}}
 POST {{host}}/api/organizer-requests
 Authorization: Bearer {{submitterToken}}
 
-### Reject as Admin (needs a NEW pending request from another user, copy its id to @requestId first, expect 204)
+### Register test.user5 for the reject test (expect 201)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "test.user5@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD",
+  "fullName": "Test User 5"
+}
+
+### Login as test.user5 (expect 200, copy token to @user5Token)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test.user5@example.com",
+  "password": "REPLACE_WITH_TEST_PASSWORD"
+}
+
+### Submit organizer request as test.user5 (expect 202)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{user5Token}}
+
+### Pending list as Admin (expect 200, copy test.user5's request id to @requestId)
+GET {{host}}/api/organizer-requests/pending
+Authorization: Bearer {{adminToken}}
+
+### Reject as Admin (expect 204)
 POST {{host}}/api/organizer-requests/{{requestId}}/reject
 Authorization: Bearer {{adminToken}}
+
+### ===== Waitlist test (event 6, capacity 2) =====
+
+### test.user3 registers for event 6 (expect 204)
+POST {{host}}/api/events/6/registrations
+Authorization: Bearer {{participantToken}}
+
+### test.user4 registers for event 6 (expect 202, Waitlisted when the event is full)
+POST {{host}}/api/events/6/registrations
+Authorization: Bearer {{submitterToken}}
+
+### test.user5 registers for event 6 (expect 202, second on the waiting list)
+POST {{host}}/api/events/6/registrations
+Authorization: Bearer {{user5Token}}
+
+### test.user3 cancels registration for event 6, test.user4 should be promoted (expect 204)
+DELETE {{host}}/api/events/6/registrations
+Authorization: Bearer {{participantToken}}
+
+### test.user4 checks registrations, should now be Confirmed (promoted from waitlist)
+GET {{host}}/api/my-events/registrations
+Authorization: Bearer {{submitterToken}}
