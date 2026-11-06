@@ -113,3 +113,95 @@ code {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+
+/* Brand palette: change these values to restyle the whole site */
+:root {
+    --brand-dark: #1e1b4b;
+    --brand-primary: #4f46e5;
+    --brand-primary-hover: #4338ca;
+    --brand-soft: #e0e7ff;
+    --brand-soft-text: #3730a3;
+    --brand-text: #0f172a;
+}
+
+.site-header {
+    background-color: var(--brand-dark);
+}
+
+.btn-outline-brand {
+    --bs-btn-color: var(--brand-primary);
+    --bs-btn-border-color: var(--brand-primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--brand-primary);
+    --bs-btn-hover-border-color: var(--brand-primary);
+    --bs-btn-active-bg: var(--brand-primary-hover);
+    --bs-btn-active-border-color: var(--brand-primary-hover);
+}
+
+.badge-category {
+    background-color: var(--brand-soft);
+    color: var(--brand-soft-text);
+    font-weight: 600;
+}
+
+.card-title {
+    color: var(--brand-text);
+    font-weight: 600;
+}
+.event-card {
+    overflow: hidden;
+}
+
+.event-banner {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 2.5rem;
+}
+
+.hero {
+    background: linear-gradient(135deg, var(--brand-primary), #7c3aed);
+}
+.link-brand {
+    color: var(--brand-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+.category-card {
+    flex: 0 0 180px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    background: #fff;
+    overflow: hidden;
+    color: var(--brand-text);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .category-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+        color: var(--brand-text);
+    }
+
+.category-name {
+    font-weight: 600;
+}
+
+.category-stripe {
+    height: 6px;
+}
+.category-row {
+    scrollbar-width: thin;
+    scrollbar-color: var(--brand-soft) transparent;
+}
+
+.category-card .bi {
+    color: var(--brand-primary);
+}
