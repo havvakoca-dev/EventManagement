@@ -1,0 +1,24 @@
+﻿@using EventManagement.Client.Helpers
+@using EventManagement.Shared.Dtos
+
+@{
+    var style = CategoryStyle.GetStyle(Event.CategoryName);
+}
+
+<div class="card event-card h-100 shadow-sm">
+    <div class="event-banner" style="background: @style.Gradient;">
+        <i class="bi @style.Icon"></i>
+    </div>
+    <div class="card-body d-flex flex-column">
+        <span class="badge badge-category align-self-start mb-2">@Event.CategoryName</span>
+        <h5 class="card-title">@Event.Title</h5>
+        <p class="card-text text-muted mb-1">@Event.StartDate.ToString("ddd d MMM yyyy, HH:mm")</p>
+        <p class="card-text text-muted mb-3">@Event.VenueName, @Event.VenueCity</p>
+        <a href="events/@Event.Id" class="btn btn-outline-brand mt-auto">View details</a>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventDto Event { get; set; } = default!;
+}

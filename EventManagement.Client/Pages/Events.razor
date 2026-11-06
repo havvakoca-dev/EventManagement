@@ -1,0 +1,59 @@
+﻿@page "/events"
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using EventManagement.Client.Components
+@using EventManagement.Shared.Common
+@using EventManagement.Shared.Dtos
+@inject HttpClient Http
+
+<PageTitle>Events</PageTitle>
+
+<h1 class="mb-4">Upcoming events</h1>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_result is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        @foreach (var ev in _result.Items)
+        {
+            <div class="col">
+                <EventCard Event="ev" />
+            </div>
+        }
+    </div>
+
+    <p class="text-muted mt-4">Page @_result.PageNumber of @_result.TotalPages (@_result.TotalCount events)</p>
+}
+
+@code {
+    // Web defaults give camelCase property names; the enum converter reads "Published" as text.
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+    private PagedResult<EventDto>? _result;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _result = await Http.GetFromJsonAsync<PagedResult<EventDto>>(
+                "api/events?pageNumber=1&pageSize=10", JsonOptions);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Events could not be loaded: {ex.Message}";
+        }
+    }
+}
