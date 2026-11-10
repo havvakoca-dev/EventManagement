@@ -1,0 +1,98 @@
+@page "/login"
+@using System.Net
+@using System.Net.Http.Json
+@using EventManagement.Shared.Dtos
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>Log in</PageTitle>
+
+<div class="mx-auto" style="max-width: 420px;">
+    <div class="card shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <i class="bi bi-person-circle d-block mb-2" style="font-size: 3.5rem; color: var(--brand-primary);"></i>
+                <h1 class="h3 mb-1">Welcome back</h1>
+                <p class="text-muted mb-0">Log in to register for events.</p>
+            </div>
+
+            @if (_error is not null)
+            {
+                <div class="alert alert-danger">@_error</div>
+            }
+
+            <EditForm Model="_model" OnValidSubmit="HandleLoginAsync">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label" for="email">Email</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <InputText id="email" class="form-control" @bind-Value="_model.Email" />
+                    </div>
+                    <ValidationMessage For="() => _model.Email" />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <InputText id="password" type="password" class="form-control" @bind-Value="_model.Password" />
+                    </div>
+                    <ValidationMessage For="() => _model.Password" />
+                </div>
+
+                <button type="submit" class="btn text-white w-100"
+                        style="background: var(--brand-primary); border-color: var(--brand-primary);"
+                        disabled="@_busy">
+                    Log in
+                </button>
+
+                <p class="text-center text-muted mt-4 mb-0">
+                    No account yet? <a href="register" class="link-brand">Create one</a>
+                </p>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    // Key used in the browser's localStorage. The API token is stored here until the navbar step.
+    private const string TokenKey = "authToken";
+
+    private readonly LoginRequest _model = new();
+    private string? _error;
+    private bool _busy;
+
+    private async Task HandleLoginAsync()
+    {
+        _busy = true;
+        _error = null;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/auth/login", _model);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                _error = "Invalid email or password.";
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<AuthTokenResult>();
+
+            await JS.InvokeVoidAsync("localStorage.setItem", TokenKey, result!.Token);
+            Nav.NavigateTo("events");
+        }
+        catch (Exception ex)
+        {
+            _error = $"Login failed: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
