@@ -1,0 +1,116 @@
+@page "/events/{Id:int}"
+@using System.Net
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using EventManagement.Shared.Dtos
+@using EventManagement.Client.Helpers
+@inject HttpClient Http
+
+<PageTitle>Event details</PageTitle>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_notFound)
+{
+    <div class="text-center py-5">
+        <i class="bi bi-calendar-x mb-3 d-block" style="font-size: 4rem; color: var(--brand-primary);"></i>
+        <h1 class="display-6 mb-2">We couldn't find that event</h1>
+        <p class="text-muted mb-4">It may have been cancelled, unpublished, or the link is out of date.</p>
+        <a href="/events" class="btn btn-outline-brand">Browse events</a>
+    </div>
+}
+else if (_event is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    var style = CategoryStyle.GetStyle(_event.CategoryName);
+
+    <div class="rounded-4 text-white d-flex flex-column justify-content-center align-items-center py-5 mb-4"
+         style="background: @style.Gradient;">
+        <i class="bi @style.Icon" style="font-size: 4rem;"></i>
+        <span class="mt-2 fw-semibold">@_event.CategoryName</span>
+    </div>
+
+    <h1 class="mb-3">@_event.Title</h1>
+
+    <div class="d-flex align-items-center gap-2 mb-4">
+        <span style="width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-soft-text); display: inline-flex; align-items: center; justify-content: center; font-weight: 600;">
+            @(_event.OrganizerName is { Length: > 0 } name ? name[0] : '?')
+        </span>
+        <span>Organized by <strong>@(_event.OrganizerName ?? "Unknown")</strong></span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h5>About</h5>
+            <p style="white-space: pre-line">@_event.Description</p>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <p class="mb-3">
+                        <strong><i class="bi bi-calendar3 me-2"></i>When</strong><br />
+                        @_event.StartDate.ToString("ddd d MMM yyyy, HH:mm") - @_event.EndDate.ToString("HH:mm")
+                    </p>
+                    <p class="mb-3">
+                        <strong><i class="bi bi-geo-alt me-2"></i>Where</strong><br />
+                        @_event.VenueName<br />
+                        @_event.VenueStreet, @_event.VenuePostalCode @_event.VenueCity
+                    </p>
+                    <p class="mb-3">
+                        <strong><i class="bi bi-people me-2"></i>Capacity</strong><br />
+                        @_event.Capacity
+                    </p>
+                    <p class="mb-0">
+                        <strong><i class="bi bi-person me-2"></i>Organizer</strong><br />
+                        @(_event.OrganizerName ?? "Unknown")
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+    private EventDto? _event;
+    private bool _notFound;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _event = null;
+        _notFound = false;
+        _error = null;
+
+        try
+        {
+            var response = await Http.GetAsync($"api/events/{Id}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                _notFound = true;
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            _event = await response.Content.ReadFromJsonAsync<EventDto>(JsonOptions);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Event could not be loaded: {ex.Message}";
+        }
+    }
+}
