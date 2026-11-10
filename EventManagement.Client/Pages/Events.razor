@@ -5,11 +5,25 @@
 @using EventManagement.Client.Components
 @using EventManagement.Shared.Common
 @using EventManagement.Shared.Dtos
+@using EventManagement.Client.Helpers
 @inject HttpClient Http
 
 <PageTitle>Events</PageTitle>
 
-<h1 class="mb-4">Upcoming events</h1>
+<h1 class="mb-4">@(CategoryId is null ? "Upcoming events" : (_categoryName ?? "Category") + " events")</h1>
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="events" class="@ChipClass(CategoryId is null)" style="@ChipStyle(CategoryId is null)">All events</a>
+
+    @foreach (var category in _categories)
+    {
+        var style = CategoryStyle.GetStyle(category.Name);
+        var active = CategoryId == category.Id;
+
+        <a href="events?categoryId=@category.Id" class="@ChipClass(active)" style="@ChipStyle(active)">
+            <i class="bi @style.Icon me-1"></i>@category.Name
+        </a>
+    }
+</div>
 
 @if (_error is not null)
 {
@@ -32,28 +46,63 @@ else
 
     <p class="text-muted mt-4">Page @_result.PageNumber of @_result.TotalPages (@_result.TotalCount events)</p>
 }
-
 @code {
-    // Web defaults give camelCase property names; the enum converter reads "Published" as text.
     private static readonly JsonSerializerOptions JsonOptions =
         new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
 
+    // Read from the URL, e.g. /events?categoryId=2
+    [SupplyParameterFromQuery(Name = "categoryId")]
+    public int? CategoryId { get; set; }
+
+    private List<CategoryDto> _categories = new();
     private PagedResult<EventDto>? _result;
+    private string? _categoryName;
     private string? _error;
 
+    // Loaded once, so the chips and the page title can use it.
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            _result = await Http.GetFromJsonAsync<PagedResult<EventDto>>(
-                "api/events?pageNumber=1&pageSize=10", JsonOptions);
+            _categories = await Http.GetFromJsonAsync<List<CategoryDto>>("api/categories", JsonOptions) ?? new();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Categories could not be loaded: {ex.Message}";
+        }
+    }
+
+    // Runs on first load and again whenever the query string changes.
+    protected override async Task OnParametersSetAsync()
+    {
+        _result = null;
+        _categoryName = null;
+        _error = null;
+
+        try
+        {
+            var url = "api/events?pageNumber=1&pageSize=10";
+
+            if (CategoryId is int categoryId)
+            {
+                url += $"&categoryId={categoryId}";
+                _categoryName = _categories.FirstOrDefault(c => c.Id == categoryId)?.Name;
+            }
+
+            _result = await Http.GetFromJsonAsync<PagedResult<EventDto>>(url, JsonOptions);
         }
         catch (Exception ex)
         {
             _error = $"Events could not be loaded: {ex.Message}";
         }
     }
+
+    private static string ChipClass(bool active) =>
+        active ? "btn btn-sm rounded-pill text-white" : "btn btn-sm rounded-pill btn-outline-brand";
+
+    private static string ChipStyle(bool active) =>
+        active ? "background: var(--brand-primary); border-color: var(--brand-primary);" : string.Empty;
 }
