@@ -35,27 +35,54 @@ else if (_result is null)
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-        @foreach (var ev in _result.Items)
-        {
-            <div class="col">
-                <EventCard Event="ev" />
-            </div>
-        }
-    </div>
+    @if (_result.Items.Count == 0)
+    {
+        <div class="text-center py-5">
+            @if (_result.TotalCount == 0)
+            {
+                <p class="lead mb-3">@(CategoryId is null ? "No upcoming events yet." : "No events in " + (_categoryName ?? "this category") + " yet.")</p>
+                <a href="events" class="btn btn-outline-brand">See all events</a>
+            }
+            else
+            {
+                <p class="lead mb-3">No events on this page.</p>
+                <a href="@PageLink(1)" class="btn btn-outline-brand">Go to the first page</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            @foreach (var ev in _result.Items)
+            {
+                <div class="col">
+                    <EventCard Event="ev" />
+                </div>
+            }
+        </div>
 
-    <p class="text-muted mt-4">Page @_result.PageNumber of @_result.TotalPages (@_result.TotalCount events)</p>
+        <nav class="d-flex justify-content-between align-items-center mt-4">
+            <a class="btn btn-sm btn-outline-brand @(_result.PageNumber <= 1 ? "disabled" : "")" href="@PageLink(_result.PageNumber - 1)">&larr; Previous</a>
+            <span class="text-muted">Page @_result.PageNumber of @_result.TotalPages (@_result.TotalCount events)</span>
+            <a class="btn btn-sm btn-outline-brand @(_result.PageNumber >= _result.TotalPages ? "disabled" : "")" href="@PageLink(_result.PageNumber + 1)">Next &rarr;</a>
+        </nav>
+    }
 }
 @code {
+    private const int PageSize = 10;
+
     private static readonly JsonSerializerOptions JsonOptions =
         new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
         };
 
-    // Read from the URL, e.g. /events?categoryId=2
+    // Read from the URL, e.g. /events?categoryId=2&page=3
     [SupplyParameterFromQuery(Name = "categoryId")]
     public int? CategoryId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
 
     private List<CategoryDto> _categories = new();
     private PagedResult<EventDto>? _result;
@@ -84,7 +111,8 @@ else
 
         try
         {
-            var url = "api/events?pageNumber=1&pageSize=10";
+            var pageNumber = Page is > 0 ? Page.Value : 1;
+            var url = $"api/events?pageNumber={pageNumber}&pageSize={PageSize}";
 
             if (CategoryId is int categoryId)
             {
@@ -99,6 +127,12 @@ else
             _error = $"Events could not be loaded: {ex.Message}";
         }
     }
+
+    // Keeps the current category when moving between pages.
+    private string PageLink(int page) =>
+        CategoryId is int categoryId
+            ? $"events?categoryId={categoryId}&page={page}"
+            : $"events?page={page}";
 
     private static string ChipClass(bool active) =>
         active ? "btn btn-sm rounded-pill text-white" : "btn btn-sm rounded-pill btn-outline-brand";
