@@ -1,4 +1,8 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@using EventManagement.Client.Auth
+@inject AuthStateService Auth
+@inject NavigationManager Nav
 
 <header class="navbar navbar-expand navbar-dark site-header shadow-sm sticky-top">
     <div class="container">
@@ -7,6 +11,18 @@
             <li class="nav-item">
                 <NavLink class="nav-link" href="events">Events</NavLink>
             </li>
+            @if (Auth.IsLoggedIn)
+            {
+                <li class="nav-item">
+                    <button type="button" class="btn btn-link nav-link" @onclick="LogoutAsync">Logout</button>
+                </li>
+            }
+            else
+            {
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="login">Login</NavLink>
+                </li>
+            }
         </ul>
     </div>
 </header>
@@ -18,3 +34,24 @@
 <footer class="border-top text-muted text-center py-3 mt-5">
     &copy; 2026 EventManagement
 </footer>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Re-render the navbar whenever the login state changes.
+        Auth.OnChange += HandleAuthChanged;
+    }
+
+    private void HandleAuthChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task LogoutAsync()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("");
+    }
+
+    public void Dispose()
+    {
+        Auth.OnChange -= HandleAuthChanged;
+    }
+}

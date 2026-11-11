@@ -13,6 +13,7 @@ var apiBaseUrl = builder.Configuration["ApiBaseUrl"]
 
 // The auth handler runs first and adds the token, then passes the request to the browser handler.
 builder.Services.AddTransient<AuthTokenHandler>();
+builder.Services.AddScoped<AuthStateService>();
 
 builder.Services.AddScoped(sp =>
 {
@@ -22,4 +23,9 @@ builder.Services.AddScoped(sp =>
     return new HttpClient(authHandler) { BaseAddress = new Uri(apiBaseUrl) };
 });
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+
+// Restore the login state from localStorage before the first page renders.
+await host.Services.GetRequiredService<AuthStateService>().InitializeAsync();
+
+await host.RunAsync();
