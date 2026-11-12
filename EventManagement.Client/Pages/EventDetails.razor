@@ -5,8 +5,13 @@
 @using EventManagement.Shared.Dtos
 @using EventManagement.Client.Helpers
 @inject HttpClient Http
+@using EventManagement.Client.Auth
+@inject AuthStateService Auth
+@using System.Net.Http.Json
+@using EventManagement.Shared.Enums
 
 <PageTitle>Event details</PageTitle>
+
 
 @if (_error is not null)
 {
@@ -37,6 +42,7 @@ else
     </div>
 
     <h1 class="mb-3">@_event.Title</h1>
+  
 
     <div class="d-flex align-items-center gap-2 mb-4">
         <span style="width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-soft-text); display: inline-flex; align-items: center; justify-content: center; font-weight: 600;">
@@ -71,6 +77,31 @@ else
                         <strong><i class="bi bi-person me-2"></i>Organizer</strong><br />
                         @(_event.OrganizerName ?? "Unknown")
                     </p>
+                    <hr />
+                    @if (!Auth.IsLoggedIn)
+                    {
+                        <a href="login" class="btn btn-outline-brand w-100">Log in to register</a>
+                    }
+                    else if (_event.MyRegistrationStatus == RegistrationStatus.Confirmed)
+                    {
+                        <button class="btn btn-outline-danger w-100" @onclick="CancelAsync" disabled="@_busy">Cancel registration</button>
+                    }
+                    else if (_event.MyRegistrationStatus == RegistrationStatus.Waitlisted)
+                    {
+                        <button class="btn btn-outline-danger w-100" @onclick="CancelAsync" disabled="@_busy">Leave waitlist</button>
+                    }
+                    else
+                    {
+                        <button class="btn text-white w-100" style="background: var(--brand-primary); border-color: var(--brand-primary);"
+                                @onclick="RegisterAsync" disabled="@_busy">
+                            Register
+                        </button>
+                    }
+
+                    @if (_message is not null)
+                    {
+                        <div class="alert @_messageClass mt-3 mb-0">@_message</div>
+                    }
                 </div>
             </div>
         </div>
@@ -93,6 +124,11 @@ else
     protected override async Task OnParametersSetAsync()
     {
         _event = null;
+        await LoadEventAsync();
+    }
+
+    private async Task LoadEventAsync()
+    {
         _notFound = false;
         _error = null;
 
@@ -114,4 +150,72 @@ else
             _error = $"Event could not be loaded: {ex.Message}";
         }
     }
+    private bool _busy;
+    private string? _message;
+    private string _messageClass = "alert-success";
+
+    private async Task RegisterAsync()
+    {
+        _busy = true;
+        try
+        {
+            var response = await Http.PostAsync($"api/events/{Id}/registrations", null);
+
+            if (response.StatusCode == HttpStatusCode.Accepted)
+                ShowMessage("The event is full, so you have been added to the waitlist.", "alert-warning");
+            else if (response.IsSuccessStatusCode)
+                ShowMessage("You are registered for this event.", "alert-success");
+            else
+                await ShowProblemAsync(response);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"Registration failed: {ex.Message}", "alert-danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadEventAsync();
+    }
+
+    private async Task CancelAsync()
+    {
+        _busy = true;
+        try
+        {
+            var response = await Http.DeleteAsync($"api/events/{Id}/registrations");
+
+            if (response.IsSuccessStatusCode)
+                ShowMessage("Your registration has been cancelled.", "alert-success");
+            else
+                await ShowProblemAsync(response);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"Cancellation failed: {ex.Message}", "alert-danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadEventAsync();
+    }
+
+    private void ShowMessage(string text, string cssClass)
+    {
+        _message = text;
+        _messageClass = cssClass;
+    }
+
+    private async Task ShowProblemAsync(HttpResponseMessage response)
+    {
+        var problem = await response.Content.ReadFromJsonAsync<ProblemInfo>();
+        ShowMessage(problem?.Detail ?? "Something went wrong.", "alert-danger");
+    }
+
+    // Only the part of the API's ProblemDetails that this page needs.
+    private record ProblemInfo(string? Detail);
 }
