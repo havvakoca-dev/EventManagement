@@ -8,7 +8,7 @@ public interface IEventService
 {
     // Public: only Published events.
     Task<PagedResult<EventDto>> GetFilteredEventsAsync(EventFilter filter);
-    Task<EventDto?> GetPublishedEventAsync(int eventId);
+    Task<EventDto?> GetPublishedEventAsync(int eventId, string? currentUserId);
 
     // Organizer / admin.
     Task<EventDto> CreateEventAsync(EventUpsertDto dto, string organizerId);

@@ -25,4 +25,8 @@ public class EventDto
 
     // Only filled when the Organizer was loaded (detail and admin queries).
     public string? OrganizerName { get; set; }
+
+    // Only set for a logged-in user: their registration status in this event.
+    // Null means "not registered" (cancelled registrations also come out as null).
+    public RegistrationStatus? MyRegistrationStatus { get; set; }
 }

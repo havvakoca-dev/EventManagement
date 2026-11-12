@@ -22,12 +22,27 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
         return page.ToDto();
     }
 
-    public async Task<EventDto?> GetPublishedEventAsync(int eventId)
+    public async Task<EventDto?> GetPublishedEventAsync(int eventId, string? currentUserId)
     {
         var eventItem = await unitOfWork.Events.GetEventWithDetailsAsync(eventId);
 
         // Draft and Cancelled events are not visible to the public.
-        return eventItem is { Status: EventStatus.Published } ? eventItem.ToDto() : null;
+        if (eventItem is not { Status: EventStatus.Published })
+            return null;
+
+        var dto = eventItem.ToDto();
+
+        // Anonymous visitors have no registration to look up.
+        if (currentUserId is not null)
+        {
+            var registration = await unitOfWork.Registrations.GetByEventAndUserAsync(eventId, currentUserId);
+
+            // A cancelled row still exists in the table, so it counts as "not registered".
+            if (registration is not null && registration.Status != RegistrationStatus.Cancelled)
+                dto.MyRegistrationStatus = registration.Status;
+        }
+
+        return dto;
     }
 
     public async Task<PagedResult<EventDto>> GetMyOrganizedEventsAsync(string organizerId, int pageNumber, int pageSize)
