@@ -48,14 +48,21 @@ else
         {
             <div class="list-group-item d-flex justify-content-between align-items-start gap-3">
                 <div>
-                    <h2 class="h6 mb-1">@item.EventTitle</h2>
+                    <h2 class="h6 mb-1"><a href="events/@item.EventId" class="link-dark text-decoration-none">@item.EventTitle</a></h2>
                     <div class="text-muted small">
                         <i class="bi bi-calendar-event me-1"></i>@item.EventStartDate.ToString("d MMM yyyy HH:mm")
                         <i class="bi bi-geo-alt ms-3 me-1"></i>@item.VenueName, @item.VenueCity
                     </div>
                     <div class="text-muted small">@item.CategoryName</div>
                 </div>
-                <span class="badge @StatusClass(item.Status)">@item.Status</span>
+                    <div class="text-end">
+                        <span class="badge @StatusClass(item.Status)">@item.Status</span>
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => CancelAsync(item.EventId)" disabled="@_busy">
+                                @(item.Status == RegistrationStatus.Waitlisted ? "Leave waitlist" : "Cancel")
+                            </button>
+                        </div>
+                    </div>
             </div>
         }
     </div>
@@ -121,4 +128,35 @@ else
         RegistrationStatus.Waitlisted => "text-bg-warning",
         _ => "text-bg-secondary"
     };
+    private bool _busy;
+
+    private async Task CancelAsync(int eventId)
+    {
+        _busy = true;
+        try
+        {
+            var response = await Http.DeleteAsync($"api/events/{eventId}/registrations");
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Reload the list so the cancelled row disappears.
+                await OnParametersSetAsync();
+            }
+            else
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemInfo>();
+                _error = problem?.Detail ?? "The registration could not be cancelled.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Cancellation failed: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private record ProblemInfo(string? Detail);
 }
