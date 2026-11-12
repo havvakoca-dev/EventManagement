@@ -33,7 +33,11 @@ public class EventsController(IEventService eventService, ICategoryService categ
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EventDto>> GetById(int id)
     {
-        var ev = await eventService.GetPublishedEventAsync(id);
+        // Anonymous visitors send no token, so there is no NameIdentifier claim.
+        // FindFirstValue returns null in that case instead of throwing.
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var ev = await eventService.GetPublishedEventAsync(id, currentUserId);
 
         if (ev is null)
             return NotFound(new ProblemDetails { Title = "Event not found", Detail = $"No event with id {id}." });
