@@ -73,4 +73,36 @@ public class AuthService(UserManager<ApplicationUser> userManager, ITokenService
             Token = token
         };
     }
+    public async Task<UserProfileDto?> GetProfileAsync(string userId)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null || !user.IsActive) return null;
+
+        var roles = await userManager.GetRolesAsync(user);
+
+        return new UserProfileDto
+        {
+            Id = user.Id,
+            Email = user.Email ?? string.Empty,
+            FullName = user.FullName,
+            Roles = roles
+        };
+    }
+
+    public async Task<AuthResult> ChangePasswordAsync(string userId, ChangePasswordRequest request)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null || !user.IsActive)
+            return new AuthResult { Status = AuthStatus.InvalidCredentials };
+
+        var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+            return new AuthResult
+            {
+                Status = AuthStatus.ValidationFailed,
+                Errors = result.Errors.Select(e => e.Description).ToList()
+            };
+
+        return new AuthResult { Status = AuthStatus.Success };
+    }
 }
