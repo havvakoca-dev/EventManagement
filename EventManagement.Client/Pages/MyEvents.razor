@@ -1,0 +1,188 @@
+﻿@page "/my-events"
+@using System.Net
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using EventManagement.Shared.Common
+@using EventManagement.Shared.Dtos
+@using EventManagement.Shared.Enums
+@inject HttpClient Http
+
+<PageTitle>My events</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">My events</h1>
+    <a href="my-events/new" class="btn btn-outline-brand">New event</a>
+</div>
+
+@if (_message is not null)
+{
+    <div class="alert alert-info">@_message</div>
+}
+
+@if (_notLoggedIn)
+{
+    <div class="alert alert-warning">
+        Please <a href="login">log in</a> to see your events.
+    </div>
+}
+else if (_forbidden)
+{
+    <div class="alert alert-warning">Only organizers and admins can manage events.</div>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_result is null)
+{
+    <p>Loading...</p>
+}
+else if (_result.Items.Count == 0)
+{
+    <div class="text-center py-5">
+        <p class="lead mb-3">You have not created any events yet.</p>
+        <a href="my-events/new" class="btn btn-outline-brand">Create your first event</a>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var ev in _result.Items)
+        {
+            <div class="list-group-item d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <h2 class="h6 mb-1"><a href="events/@ev.Id" class="link-dark text-decoration-none">@ev.Title</a></h2>
+                    <div class="text-muted small">
+                        <i class="bi bi-calendar-event me-1"></i>@ev.StartDate.ToString("d MMM yyyy HH:mm")
+                        <i class="bi bi-geo-alt ms-3 me-1"></i>@ev.VenueName, @ev.VenueCity
+                    </div>
+                    <div class="text-muted small">@ev.CategoryName</div>
+                </div>
+                <div class="text-end">
+                    <span class="badge @StatusClass(ev.Status)">@ev.Status</span>
+                    <div class="mt-2 d-flex gap-2 justify-content-end">
+                        @if (ev.Status == EventStatus.Draft)
+                        {
+                            <a href="my-events/@ev.Id/edit" class="btn btn-sm btn-outline-brand">Edit</a>
+
+                            <button class="btn btn-sm btn-success" disabled="@_busy"
+                                    @onclick="() => PublishAsync(ev.Id)">
+                                Publish
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center mt-4">
+        <a class="btn btn-sm btn-outline-brand @(_result.PageNumber <= 1 ? "disabled" : "")" href="@PageLink(_result.PageNumber - 1)">&larr; Previous</a>
+        <span class="text-muted">Page @_result.PageNumber of @_result.TotalPages (@_result.TotalCount events)</span>
+        <a class="btn btn-sm btn-outline-brand @(_result.PageNumber >= _result.TotalPages ? "disabled" : "")" href="@PageLink(_result.PageNumber + 1)">Next &rarr;</a>
+    </nav>
+}
+
+@code {
+    private const int PageSize = 10;
+
+    // The API sends enums as text (for example "Draft").
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+    // Read from the URL, e.g. /my-events?page=2
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    private PagedResult<EventDto>? _result;
+    private bool _notLoggedIn;
+    private bool _forbidden;
+    private string? _error;
+    private string? _message;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _result = null;
+        _notLoggedIn = false;
+        _forbidden = false;
+        _error = null;
+
+        try
+        {
+            var pageNumber = Page is > 0 ? Page.Value : 1;
+            var response = await Http.GetAsync($"api/my-events/organized?pageNumber={pageNumber}&pageSize={PageSize}");
+
+            // 401: no token. 403: logged in, but not Organizer or Admin.
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                _notLoggedIn = true;
+                return;
+            }
+
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                _forbidden = true;
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            _result = await response.Content.ReadFromJsonAsync<PagedResult<EventDto>>(JsonOptions);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Events could not be loaded: {ex.Message}";
+        }
+    }
+
+    private async Task PublishAsync(int eventId)
+    {
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsync($"api/events/{eventId}/publish", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                _message = "Event published.";
+                await LoadAsync();
+            }
+            else
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemInfo>();
+                _message = problem?.Detail ?? "The event could not be published.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = $"Publish failed: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string PageLink(int page) => $"my-events?page={page}";
+
+    private static string StatusClass(EventStatus status) => status switch
+    {
+        EventStatus.Published => "text-bg-success",
+        EventStatus.Draft => "text-bg-warning",
+        EventStatus.Cancelled => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+
+    private record ProblemInfo(string? Detail);
+}
