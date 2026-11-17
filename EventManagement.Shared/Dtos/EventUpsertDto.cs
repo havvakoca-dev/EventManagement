@@ -15,10 +15,10 @@ public class EventUpsertDto
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Capacity must be at least 1.")]
     public int Capacity { get; set; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "Please choose a category.")]
     public int CategoryId { get; set; }
 
     [Required, StringLength(100)]
