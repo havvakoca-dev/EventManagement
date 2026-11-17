@@ -1,0 +1,138 @@
+﻿@page "/admin"
+@using System.Net
+@using System.Net.Http.Json
+@using EventManagement.Client.Auth
+@using EventManagement.Shared.Dtos
+@inject HttpClient Http
+@inject AuthStateService Auth
+
+<PageTitle>Organizer requests</PageTitle>
+
+@if (!Auth.IsLoggedIn)
+{
+    <div class="text-center py-5">
+        <h1 class="h4 mb-2">Log in to continue</h1>
+        <a href="login" class="btn btn-outline-brand mt-2">Log in</a>
+    </div>
+}
+else if (!Auth.IsInRole("Admin"))
+{
+    <div class="alert alert-danger">This page is only available to admins.</div>
+}
+else
+{
+    <h1 class="h3 mb-4">Pending organizer requests</h1>
+
+    @if (_message is { } m)
+    {
+        <div class="alert @m.Css">@m.Text</div>
+    }
+
+    @if (_loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (_requests.Count == 0)
+    {
+        <p class="text-muted">There are no pending requests.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Requested at</th>
+                        <th class="text-end">Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in _requests)
+                    {
+                        <tr>
+                            <td>@r.UserFullName</td>
+                            <td>@r.UserEmail</td>
+                            <td>@r.RequestedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-success me-2" disabled="@_busy"
+                                        @onclick="() => DecideAsync(r.Id, true)">
+                                    Approve
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" disabled="@_busy"
+                                        @onclick="() => DecideAsync(r.Id, false)">
+                                    Reject
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private List<OrganizerRequestDto> _requests = new();
+    private bool _loading = true;
+    private bool _busy;
+    private (string Text, string Css)? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsLoggedIn && Auth.IsInRole("Admin"))
+        {
+            await LoadAsync();
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _requests = await Http.GetFromJsonAsync<List<OrganizerRequestDto>>("api/organizer-requests/pending") ?? new();
+        }
+        catch (Exception ex)
+        {
+            _message = ($"Could not load requests: {ex.Message}", "alert-danger");
+        }
+    }
+
+    private async Task DecideAsync(int id, bool approve)
+    {
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var action = approve ? "approve" : "reject";
+            var response = await Http.PostAsync($"api/organizer-requests/{id}/{action}", null);
+
+            if (response.StatusCode == HttpStatusCode.NoContent)
+            {
+                _message = (approve ? "Request approved." : "Request rejected.", "alert-success");
+            }
+            else if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                _message = ("This request was already reviewed.", "alert-warning");
+            }
+            else
+            {
+                _message = ("The request could not be processed.", "alert-danger");
+            }
+
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = ($"Request failed: {ex.Message}", "alert-danger");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
