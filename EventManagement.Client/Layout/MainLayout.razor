@@ -16,6 +16,21 @@
                 <li class="nav-item">
                     <NavLink class="nav-link" href="my-registrations">My registrations</NavLink>
                 </li>
+                @if (Auth.IsInRole("Organizer") || Auth.IsInRole("Admin"))
+                {
+                    <li class="nav-item">
+                        <NavLink class="nav-link" href="my-events">My events</NavLink>
+                    </li>
+                }
+                @if (Auth.IsInRole("Admin"))
+                {
+                    <li class="nav-item">
+                        <NavLink class="nav-link" href="admin">Admin</NavLink>
+                    </li>
+                }
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="profile">Profile</NavLink>
+                </li>
                 <li class="nav-item">
                     <button type="button" class="btn btn-link nav-link" @onclick="LogoutAsync">Logout</button>
                 </li>

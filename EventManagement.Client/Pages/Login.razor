@@ -21,7 +21,10 @@
             {
                 <div class="alert alert-success">Your account has been created. Please log in.</div>
             }
-
+            @if (PasswordChanged)
+            {
+                <div class="alert alert-success">Your password has been changed. Please log in with your new password.</div>
+            }
             @if (_error is not null)
             {
                 <div class="alert alert-danger">@_error</div>
@@ -66,6 +69,9 @@
     // Set by the register page: /login?registered=true
     [SupplyParameterFromQuery(Name = "registered")]
     public bool Registered { get; set; }
+    // Set by the profile page after a password change: /login?passwordChanged=true
+    [SupplyParameterFromQuery(Name = "passwordChanged")]
+    public bool PasswordChanged { get; set; }
     private readonly LoginRequest _model = new();
     private string? _error;
     private bool _busy;

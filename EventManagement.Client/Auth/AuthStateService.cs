@@ -13,9 +13,12 @@ public class AuthStateService(IJSRuntime js)
 
     // Components subscribe to this to re-render after a login or logout.
     public event Action? OnChange;
+    public IReadOnlyList<string> Roles { get; private set; } = [];
+
+    public bool IsInRole(string role) => Roles.Contains(role);
 
     // Reads the stored token once, when the app starts.
-    // Reads the stored token once, when the app starts.
+
     public async Task InitializeAsync()
     {
         var token = await js.InvokeAsync<string?>("localStorage.getItem", TokenKey);
@@ -28,12 +31,14 @@ public class AuthStateService(IJSRuntime js)
         }
 
         IsLoggedIn = !string.IsNullOrEmpty(token);
+        Roles = IsLoggedIn ? ReadRoles(token!) : [];
         OnChange?.Invoke();
     }
     public async Task LoginAsync(string token)
     {
         await js.InvokeVoidAsync("localStorage.setItem", TokenKey, token);
         IsLoggedIn = true;
+        Roles = ReadRoles(token);
         OnChange?.Invoke();
     }
 
@@ -41,30 +46,54 @@ public class AuthStateService(IJSRuntime js)
     {
         await js.InvokeVoidAsync("localStorage.removeItem", TokenKey);
         IsLoggedIn = false;
+        Roles = [];
         OnChange?.Invoke();
     }
-    // Reads the "exp" claim from the JWT payload.
-    // The signature is not checked here, the API does that. This is only for the UI state.
-    private static bool IsExpired(string token)
+    // Decodes the payload (the middle part) of a JWT and parses it as JSON.
+    // A JWT has three parts separated by dots: header.payload.signature.
+    // The payload is Base64Url encoded, so it is converted to standard Base64 and padded first.
+    // Returns null when the token is not in the expected shape or the payload is not valid JSON.
+    // The signature is NOT checked here. The API validates it; the client only reads claims
+    // to decide what the UI shows.
+    // The caller owns the returned document and should dispose it (using var).
+    private static JsonDocument? ReadPayload(string token)
     {
         try
         {
             var parts = token.Split('.');
-            if (parts.Length != 3) return true;
+            if (parts.Length != 3) return null;
 
-            // JWT uses Base64Url, so convert it to normal Base64 and add the missing padding.
             var payload = parts[1].Replace('-', '+').Replace('_', '/');
             payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
 
-            using var doc = JsonDocument.Parse(Convert.FromBase64String(payload));
-            if (!doc.RootElement.TryGetProperty("exp", out var exp)) return true;
-
-            return DateTimeOffset.FromUnixTimeSeconds(exp.GetInt64()) <= DateTimeOffset.UtcNow;
+            return JsonDocument.Parse(Convert.FromBase64String(payload));
         }
         catch
         {
-            // A token we cannot read is treated as expired.
-            return true;
+            return null;
         }
+    }
+  
+
+    private static bool IsExpired(string token)
+    {
+        using var doc = ReadPayload(token);
+        if (doc is null || !doc.RootElement.TryGetProperty("exp", out var exp)) return true;
+
+        return DateTimeOffset.FromUnixTimeSeconds(exp.GetInt64()) <= DateTimeOffset.UtcNow;
+    }
+
+    private static List<string> ReadRoles(string token)
+    {
+        var roles = new List<string>();
+        using var doc = ReadPayload(token);
+        if (doc is null || !doc.RootElement.TryGetProperty("role", out var element)) return roles;
+
+        if (element.ValueKind == JsonValueKind.Array)
+            roles.AddRange(element.EnumerateArray().Select(e => e.GetString() ?? string.Empty));
+        else if (element.ValueKind == JsonValueKind.String)
+            roles.Add(element.GetString() ?? string.Empty);
+
+        return roles;
     }
 }

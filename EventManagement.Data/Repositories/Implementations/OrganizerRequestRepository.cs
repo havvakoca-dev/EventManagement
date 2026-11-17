@@ -20,5 +20,12 @@ namespace EventManagement.Data.Repositories.Implementations
                 .OrderBy(r => r.RequestedAt)
                 .ToListAsync();
         }
+        public async Task<OrganizerRequest?> GetLatestForUserAsync(string userId)
+        {
+            return await _dbSet
+                .Where(r => r.UserId == userId)
+                .OrderByDescending(r => r.RequestedAt)
+                .FirstOrDefaultAsync();
+        }
     }
 }

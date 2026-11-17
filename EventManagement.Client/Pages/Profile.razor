@@ -1,0 +1,209 @@
+﻿@page "/profile"
+@using System.ComponentModel.DataAnnotations
+@using System.Net
+@using System.Net.Http.Json
+@using System.Text.Json
+@using EventManagement.Client.Auth
+@using EventManagement.Shared.Dtos
+@inject HttpClient Http
+@inject AuthStateService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Profile</PageTitle>
+
+@if (!Auth.IsLoggedIn)
+{
+    <div class="text-center py-5">
+        <i class="bi bi-person-lock mb-3 d-block" style="font-size: 4rem; color: var(--brand-primary);"></i>
+        <h1 class="h4 mb-2">Log in to see your profile</h1>
+        <a href="login" class="btn btn-outline-brand mt-2">Log in</a>
+    </div>
+}
+else if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (_profile is null)
+{
+    <div class="alert alert-danger">@_loadError</div>
+}
+else
+{
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div style="width:64px;height:64px;border-radius:50%;background:var(--brand-primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:600;">
+                        @Initials(_profile.FullName)
+                    </div>
+                    <div>
+                        <h1 class="h4 mb-1">@_profile.FullName</h1>
+                        <div class="text-muted mb-2">@_profile.Email</div>
+                        @foreach (var role in _profile.Roles)
+                        {
+                            <span class="badge @RoleBadgeClass(role) me-1">@role</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            @if (!Auth.IsInRole("Organizer") && !Auth.IsInRole("Admin"))
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <span>Want to organize events?</span>
+                        <a href="organizer-request" class="btn btn-outline-brand">Request organizer role</a>
+                    </div>
+                </div>
+            }
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Change password</h2>
+
+                    <EditForm Model="_form" OnValidSubmit="SubmitAsync">
+                        <DataAnnotationsValidator />
+
+                        <div class="mb-3">
+                            <label class="form-label">Current password</label>
+                            <InputText type="password" class="form-control" @bind-Value="_form.CurrentPassword" />
+                            <ValidationMessage For="() => _form.CurrentPassword" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">New password</label>
+                            <InputText type="password" class="form-control" @bind-Value="_form.NewPassword" />
+                            <ValidationMessage For="() => _form.NewPassword" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Confirm new password</label>
+                            <InputText type="password" class="form-control" @bind-Value="_form.ConfirmPassword" />
+                            <ValidationMessage For="() => _form.ConfirmPassword" />
+                        </div>
+
+                        @if (_message is { } m)
+                        {
+                            <div class="alert @m.Css">@m.Text</div>
+                        }
+
+                        <button type="submit" class="btn btn-outline-brand" disabled="@_saving">
+                            Change password
+                        </button>
+                    </EditForm>
+                </div>
+            </div>
+
+        </div>
+    </div>
+}
+
+@code {
+    private UserProfileDto? _profile;
+    private bool _loading = true;
+    private bool _saving;
+    private string? _loadError;
+    private (string Text, string Css)? _message;
+    private ChangePasswordModel _form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.IsLoggedIn)
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            _profile = await Http.GetFromJsonAsync<UserProfileDto>("api/auth/me");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            _loadError = "Your session has expired. Please log in again.";
+        }
+        catch (Exception ex)
+        {
+            _loadError = $"Could not load profile: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var request = new ChangePasswordRequest
+            {
+                CurrentPassword = _form.CurrentPassword,
+                NewPassword = _form.NewPassword
+            };
+
+            var response = await Http.PostAsJsonAsync("api/auth/change-password", request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                _form = new ChangePasswordModel();
+                await Auth.LogoutAsync();
+                Nav.NavigateTo("login?passwordChanged=true");
+                return;
+            }
+            else if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                _message = ("Your session has expired. Please log in again.", "alert-danger");
+            }
+            else
+            {
+                // ProblemDetails carries the Identity error text in "detail".
+                var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+                var detail = problem.ValueKind == JsonValueKind.Object
+                    && problem.TryGetProperty("detail", out var d)
+                    ? d.GetString()
+                    : null;
+
+                _message = (detail ?? "The password could not be changed.", "alert-danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = ($"Request failed: {ex.Message}", "alert-danger");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string Initials(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Take(2).Select(p => p[0]));
+    }
+
+    private static string RoleBadgeClass(string role) => role switch
+    {
+        "Admin" => "bg-danger",
+        "Organizer" => "bg-info text-dark",
+        _ => "bg-secondary"
+    };
+
+    // Form model kept on the client only. The API validates the real rules.
+    public class ChangePasswordModel
+    {
+        [Required]
+        public string CurrentPassword { get; set; } = string.Empty;
+
+        [Required]
+        public string NewPassword { get; set; } = string.Empty;
+
+        [Required]
+        [Compare(nameof(NewPassword), ErrorMessage = "The passwords do not match.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}

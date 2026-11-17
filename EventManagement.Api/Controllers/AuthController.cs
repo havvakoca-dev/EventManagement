@@ -1,8 +1,10 @@
 ﻿using EventManagement.Services.Interfaces;
 using EventManagement.Services.Results;
 using EventManagement.Shared.Dtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EventManagement.Api.Controllers;
 
@@ -47,6 +49,38 @@ public class AuthController(IAuthService authService) : ControllerBase
                 Title = "Invalid email or password",
                 Status = StatusCodes.Status401Unauthorized
             })
+        };
+    }
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<UserProfileDto>> Me()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+
+        var profile = await authService.GetProfileAsync(userId);
+
+        return profile is null ? NotFound() : Ok(profile);
+    }
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+
+        var result = await authService.ChangePasswordAsync(userId, request);
+
+        return result.Status switch
+        {
+            AuthStatus.Success => NoContent(),
+            AuthStatus.ValidationFailed => BadRequest(new ProblemDetails
+            {
+                Title = "Password change failed",
+                Detail = string.Join(" ", result.Errors),
+                Status = StatusCodes.Status400BadRequest
+            }),
+            _ => Unauthorized()
         };
     }
 }

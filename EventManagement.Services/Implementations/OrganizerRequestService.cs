@@ -103,4 +103,14 @@ public class OrganizerRequestService(
         request.ReviewedByUserId = reviewerId;
         unitOfWork.OrganizerRequests.Update(request);
     }
+    public async Task<OrganizerRequestStatusDto> GetMyStatusAsync(string userId)
+    {
+        var latest = await unitOfWork.OrganizerRequests.GetLatestForUserAsync(userId);
+
+        return new OrganizerRequestStatusDto
+        {
+            Status = latest?.Status,
+            RequestedAt = latest?.RequestedAt
+        };
+    }
 }

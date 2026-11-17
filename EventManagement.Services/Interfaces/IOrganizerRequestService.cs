@@ -1,3 +1,4 @@
+using EventManagement.Data.Entities;
 using EventManagement.Services.Results;
 using EventManagement.Shared.Dtos;
 
@@ -11,4 +12,7 @@ public interface IOrganizerRequestService
 
     // New: the admin needs a list of requests waiting for a decision.
     Task<IReadOnlyList<OrganizerRequestDto>> GetPendingRequestsAsync();
+
+    Task<OrganizerRequestStatusDto> GetMyStatusAsync(string userId);
+
 }
