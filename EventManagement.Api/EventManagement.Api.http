@@ -2,7 +2,6 @@
 @participantToken =
 @organizerToken =
 @submitterToken =
-@adminToken =
 @user5Token =
 @requestId =
 @eventId =
@@ -14,6 +13,7 @@ GET {{host}}/api/events
 
 ### Get one event (expect 200)
 GET {{host}}/api/events/3
+
 
 ### List categories (expect 10)
 GET {{host}}/api/categories
@@ -182,7 +182,7 @@ Content-Type: application/json
 
 {
   "email": "test.user3@example.com",
-  "password": "REPLACE_WITH_TEST_PASSWORD"
+  "password": "REPLACE_WITH_PASSWORD"
 }
 
 ### ===== Registrations (participant) =====
@@ -245,7 +245,7 @@ Content-Type: application/json
 
 {
   "email": "test.user2@example.com",
-  "password": "REPLACE_WITH_TEST_PASSWORD"
+  "password": "REPLACE_WITH_PASSWORD"
 }
 
 ### Login with wrong password (expect 401)
@@ -388,7 +388,7 @@ Content-Type: application/json
 
 {
   "email": "test.user5@example.com",
-  "password": "REPLACE_WITH_TEST_PASSWORD"
+  "password": "REPLACE_WITH_PASSWORD"
 }
 
 ### Submit organizer request as test.user5 (expect 202)
@@ -424,3 +424,106 @@ Authorization: Bearer {{participantToken}}
 ### test.user4 checks registrations, should now be Confirmed (promoted from waitlist)
 GET {{host}}/api/my-events/registrations
 Authorization: Bearer {{submitterToken}}
+
+### ===== Profile =====
+### profile: no token, expect 401
+GET {{host}}/api/auth/me
+
+### profile: participant token, expect 200 with Participant role only
+GET {{host}}/api/auth/me
+Authorization: Bearer {{participantToken}}
+
+### profile: organizer token, expect 200 with Participant and Organizer roles
+GET {{host}}/api/auth/me
+Authorization: Bearer {{organizerToken}}
+
+
+### ===== Organizer request status (GET mine) =====
+
+### Status without token (expect 401)
+GET {{host}}/api/organizer-requests/mine
+
+### Status as Participant (expect 200, status null or the latest one)
+GET {{host}}/api/organizer-requests/mine
+Authorization: Bearer {{participantToken}}
+
+### Status as Organizer (expect 200, no request needed)
+GET {{host}}/api/organizer-requests/mine
+Authorization: Bearer {{organizerToken}}
+
+### ===== Organizer request submit rules =====
+
+### Submit as Organizer (expect 409, AlreadyOrganizer)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{organizerToken}}
+
+### Submit as Admin (expect 409, AlreadyOrganizer)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{adminToken}}
+
+### Submit without token (expect 401)
+POST {{host}}/api/organizer-requests
+
+### Submit as Participant, first time (expect 202)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{participantToken}}
+
+### Submit again while pending (expect 409, AlreadyPending)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{participantToken}}
+
+### Status after submit (expect 200, status Pending)
+GET {{host}}/api/organizer-requests/mine
+Authorization: Bearer {{participantToken}}
+
+### ===== Organizer request decisions (admin) =====
+
+### Approve as Participant (expect 403, role required)
+POST {{host}}/api/organizer-requests/{{requestId}}/approve
+Authorization: Bearer {{participantToken}}
+
+### Reject as Participant (expect 403, role required)
+POST {{host}}/api/organizer-requests/{{requestId}}/reject
+Authorization: Bearer {{participantToken}}
+
+### Approve unknown request as Admin (expect 404)
+POST {{host}}/api/organizer-requests/999999/approve
+Authorization: Bearer {{adminToken}}
+
+### Reject, then status shows Rejected (expect 204, then 200 with status Rejected)
+POST {{host}}/api/organizer-requests/{{requestId}}/reject
+Authorization: Bearer {{adminToken}}
+
+### Status after reject (expect 200, status Rejected)
+GET {{host}}/api/organizer-requests/mine
+Authorization: Bearer {{participantToken}}
+
+### Reject again (expect 409, InvalidState)
+POST {{host}}/api/organizer-requests/{{requestId}}/reject
+Authorization: Bearer {{adminToken}}
+
+### Resubmit after rejection (expect 202, rejected requests may be sent again)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{participantToken}}
+
+### Approve the new request: copy its id into @requestId from Pending list first
+GET {{host}}/api/organizer-requests/pending
+Authorization: Bearer {{adminToken}}
+
+### Approve as Admin (expect 204)
+POST {{host}}/api/organizer-requests/{{requestId}}/approve
+Authorization: Bearer {{adminToken}}
+
+### Status after approve (expect 200, status Approved)
+GET {{host}}/api/organizer-requests/mine
+Authorization: Bearer {{participantToken}}
+
+### Submit after approve (expect 409, AlreadyOrganizer)
+POST {{host}}/api/organizer-requests
+Authorization: Bearer {{participantToken}}
+
+### Old token keeps the roles from login time (expect 200, Participant only, Organizer missing until re-login)
+GET {{host}}/api/auth/me
+Authorization: Bearer {{participantToken}}
+
+
