@@ -61,4 +61,12 @@ public class OrganizerRequestsController(IOrganizerRequestService requestService
 
     // [Authorize] guarantees the claim exists, so the null-forgiving operator is safe here.
     private string GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    // GET api/organizer-requests/mine
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMine()
+    {
+        var status = await requestService.GetMyStatusAsync(GetUserId());
+        return Ok(status);
+    }
 }
