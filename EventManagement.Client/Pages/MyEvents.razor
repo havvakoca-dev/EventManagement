@@ -71,6 +71,13 @@ else
                                 Publish
                             </button>
                         }
+                        else if (ev.Status == EventStatus.Published)
+                        {
+                            <button class="btn btn-sm btn-outline-danger" disabled="@_busy"
+                                    @onclick="() => CancelAsync(ev.Id)">
+                                Cancel event
+                            </button>
+                        }
                     </div>
                 </div>
             </div>
@@ -167,6 +174,35 @@ else
         catch (Exception ex)
         {
             _message = $"Publish failed: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+    private async Task CancelAsync(int eventId)
+    {
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsync($"api/events/{eventId}/cancel", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                _message = "Event cancelled.";
+                await LoadAsync();
+            }
+            else
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemInfo>();
+                _message = problem?.Detail ?? "The event could not be cancelled.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = $"Cancel failed: {ex.Message}";
         }
         finally
         {
