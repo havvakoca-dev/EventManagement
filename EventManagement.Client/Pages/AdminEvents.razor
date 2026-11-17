@@ -1,0 +1,177 @@
+﻿@page "/admin/events"
+@using System.Net
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using EventManagement.Client.Auth
+@using EventManagement.Shared.Common
+@using EventManagement.Shared.Dtos
+@using EventManagement.Shared.Enums
+@inject HttpClient Http
+@inject AuthStateService Auth
+
+<PageTitle>All events</PageTitle>
+
+<h1 class="mb-4">All events</h1>
+
+@if (_message is not null)
+{
+    <div class="alert alert-info">@_message</div>
+}
+
+@if (!Auth.IsLoggedIn)
+{
+    <div class="alert alert-warning">Please <a href="login">log in</a> to see this page.</div>
+}
+else if (!Auth.IsInRole("Admin"))
+{
+    <div class="alert alert-danger">This page is only available to admins.</div>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-danger">@_error</div>
+}
+else if (_result is null)
+{
+    <p>Loading...</p>
+}
+else if (_result.Items.Count == 0)
+{
+    <p class="text-muted">There are no events yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Organizer</th>
+                    <th>Starts</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in _result.Items)
+                {
+                    <tr>
+                        <td><a href="events/@ev.Id" class="link-dark text-decoration-none">@ev.Title</a></td>
+                        <td>@ev.OrganizerName</td>
+                        <td>@ev.StartDate.ToString("d MMM yyyy HH:mm")</td>
+                        <td><span class="badge @StatusClass(ev.Status)">@ev.Status</span></td>
+                        <td class="text-end">
+                            @if (ev.Status == EventStatus.Published)
+                            {
+                                <button class="btn btn-sm btn-outline-danger" disabled="@_busy"
+                                        @onclick="() => CancelAsync(ev.Id)">
+                                    Cancel event
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center mt-4">
+        <a class="btn btn-sm btn-outline-brand @(_result.PageNumber <= 1 ? "disabled" : "")" href="@PageLink(_result.PageNumber - 1)">&larr; Previous</a>
+        <span class="text-muted">Page @_result.PageNumber of @_result.TotalPages (@_result.TotalCount events)</span>
+        <a class="btn btn-sm btn-outline-brand @(_result.PageNumber >= _result.TotalPages ? "disabled" : "")" href="@PageLink(_result.PageNumber + 1)">Next &rarr;</a>
+    </nav>
+}
+
+@code {
+    private const int PageSize = 10;
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new(JsonSerializerDefaults.Web)
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+    // Read from the URL, e.g. /admin/events?page=2
+    [SupplyParameterFromQuery(Name = "page")]
+    public int? Page { get; set; }
+
+    private PagedResult<EventDto>? _result;
+    private string? _error;
+    private string? _message;
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        // The API enforces the Admin role; this check only avoids a pointless request.
+        if (!Auth.IsLoggedIn || !Auth.IsInRole("Admin"))
+            return;
+
+        _result = null;
+        _error = null;
+
+        try
+        {
+            var pageNumber = Page is > 0 ? Page.Value : 1;
+            var response = await Http.GetAsync($"api/admin/events?pageNumber={pageNumber}&pageSize={PageSize}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _error = "Events could not be loaded.";
+                return;
+            }
+
+            _result = await response.Content.ReadFromJsonAsync<PagedResult<EventDto>>(JsonOptions);
+        }
+        catch (Exception ex)
+        {
+            _error = $"Events could not be loaded: {ex.Message}";
+        }
+    }
+
+    private async Task CancelAsync(int eventId)
+    {
+        _busy = true;
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsync($"api/events/{eventId}/cancel", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                _message = "Event cancelled.";
+                await LoadAsync();
+            }
+            else
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemInfo>();
+                _message = problem?.Detail ?? "The event could not be cancelled.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = $"Cancel failed: {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string PageLink(int page) => $"admin/events?page={page}";
+
+    private static string StatusClass(EventStatus status) => status switch
+    {
+        EventStatus.Published => "text-bg-success",
+        EventStatus.Draft => "text-bg-warning",
+        EventStatus.Cancelled => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+
+    private record ProblemInfo(string? Detail);
+}
