@@ -13,6 +13,10 @@ public class RegistrationDto
     public string EventTitle { get; set; } = string.Empty;
     public DateTime EventStartDate { get; set; }
     public DateTime EventEndDate { get; set; }
+
+    // Lets the page show "cancelled" for events the organizer or an admin cancelled.
+    public EventStatus EventStatus { get; set; }
+
     public string CategoryName { get; set; } = string.Empty;
     public string VenueName { get; set; } = string.Empty;
     public string VenueCity { get; set; } = string.Empty;

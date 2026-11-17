@@ -26,8 +26,8 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
     {
         var eventItem = await unitOfWork.Events.GetEventWithDetailsAsync(eventId);
 
-        // Draft and Cancelled events are not visible to the public.
-        if (eventItem is not { Status: EventStatus.Published })
+        // Drafts are never public. Cancelled events stay reachable by link so the page can explain why.
+        if (eventItem is not { Status: EventStatus.Published or EventStatus.Cancelled })
             return null;
 
         var dto = eventItem.ToDto();
