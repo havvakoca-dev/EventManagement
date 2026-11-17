@@ -1,4 +1,5 @@
 using EventManagement.Shared.Enums;
+using System.Text.Json.Serialization;
 
 namespace EventManagement.Shared.Dtos;
 
@@ -10,5 +11,6 @@ public class OrganizerRequestDto
     public string UserFullName { get; set; } = string.Empty;
     public string? UserEmail { get; set; }
     public DateTime RequestedAt { get; set; }
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public RequestStatus Status { get; set; }
 }
