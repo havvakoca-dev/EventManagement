@@ -24,8 +24,16 @@
                 }
                 @if (Auth.IsInRole("Admin"))
                 {
-                    <li class="nav-item">
-                        <NavLink class="nav-link" href="admin">Admin</NavLink>
+                    <li class="nav-item dropdown">
+                        <button type="button" class="btn btn-link nav-link dropdown-toggle" @onclick="ToggleAdminMenu">Admin</button>
+                        <ul class="dropdown-menu dropdown-menu-end @(_adminMenuOpen ? "show" : "")">
+                            <li>
+                                <a class="dropdown-item" href="admin" @onclick="CloseAdminMenu">Pending requests</a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="admin/events" @onclick="CloseAdminMenu">All events</a>
+                            </li>
+                        </ul>
                     </li>
                 }
                 <li class="nav-item">
@@ -43,6 +51,10 @@
             }
         </ul>
     </div>
+    @if (_adminMenuOpen)
+    {
+        <div class="position-fixed top-0 start-0 w-100 h-100" style="z-index: 999;" @onclick="CloseAdminMenu"></div>
+    }
 </header>
 
 <main class="container py-4">
@@ -54,6 +66,8 @@
 </footer>
 
 @code {
+    private bool _adminMenuOpen;
+
     protected override void OnInitialized()
     {
         // Re-render the navbar whenever the login state changes.
@@ -61,6 +75,10 @@
     }
 
     private void HandleAuthChanged() => InvokeAsync(StateHasChanged);
+
+    private void ToggleAdminMenu() => _adminMenuOpen = !_adminMenuOpen;
+
+    private void CloseAdminMenu() => _adminMenuOpen = false;
 
     private async Task LogoutAsync()
     {
