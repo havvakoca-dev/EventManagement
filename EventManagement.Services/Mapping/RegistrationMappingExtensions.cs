@@ -16,6 +16,7 @@ public static class RegistrationMappingExtensions
         EventTitle = r.Event?.Title ?? string.Empty,
         EventStartDate = r.Event?.StartDate ?? default,
         EventEndDate = r.Event?.EndDate ?? default,
+        EventStatus = r.Event?.Status ?? default,
         CategoryName = r.Event?.Category?.Name ?? string.Empty,
         VenueName = r.Event?.Venue?.Name ?? string.Empty,
         VenueCity = r.Event?.Venue?.City ?? string.Empty
