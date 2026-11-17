@@ -76,13 +76,16 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
         var created = await unitOfWork.Events.GetEventWithDetailsAsync(eventItem.Id);
         return created!.ToDto();
     }
-
     public async Task<EventOperationResult> UpdateEventAsync(
         int eventId, EventUpsertDto dto, string currentUserId, bool isAdmin)
     {
         var (result, eventItem) = await LoadManageableEventAsync(eventId, currentUserId, isAdmin);
         if (eventItem is null)
             return result;
+
+        // Only a Draft can be edited. Published events are fixed for registered users.
+        if (eventItem.Status != EventStatus.Draft)
+            return EventOperationResult.InvalidState;
 
         ApplyValues(eventItem, dto, await ResolveVenueAsync(dto));
         await unitOfWork.SaveChangesAsync();
@@ -94,7 +97,14 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
         int eventId, string currentUserId, bool isAdmin)
     {
         var (result, eventItem) = await LoadManageableEventAsync(eventId, currentUserId, isAdmin);
-        return (result, eventItem?.ToUpsertDto());
+        if (eventItem is null)
+            return (result, null);
+
+        // Only a Draft can be edited. Published events are fixed for registered users.
+        if (eventItem.Status != EventStatus.Draft)
+            return (EventOperationResult.InvalidState, null);
+
+        return (result, eventItem.ToUpsertDto());
     }
 
     public async Task<EventOperationResult> PublishEventAsync(int eventId, string currentUserId, bool isAdmin)

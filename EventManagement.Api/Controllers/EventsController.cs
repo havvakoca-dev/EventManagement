@@ -58,6 +58,17 @@ public class EventsController(IEventService eventService, ICategoryService categ
         var created = await eventService.CreateEventAsync(dto, CurrentUserId);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
+    [Authorize(Roles = "Organizer,Admin")]
+    [HttpGet("{id:int}/edit")]
+    public async Task<IActionResult> GetForEdit(int id)
+    {
+        var (result, dto) = await eventService.GetEditableEventAsync(id, CurrentUserId, IsAdmin);
+
+        if (result != EventOperationResult.Success || dto is null)
+            return ToActionResult(result, id);
+
+        return Ok(dto);
+    }
 
     [Authorize(Roles = "Organizer,Admin")]
     [HttpPut("{id:int}")]
