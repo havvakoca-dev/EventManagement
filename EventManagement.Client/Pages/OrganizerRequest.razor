@@ -1,0 +1,108 @@
+﻿@page "/organizer-request"
+@using System.Net
+@using System.Net.Http.Json
+@using EventManagement.Client.Auth
+@using EventManagement.Shared.Dtos
+@using EventManagement.Shared.Enums
+@inject HttpClient Http
+@inject AuthStateService Auth
+
+<PageTitle>Become an organizer</PageTitle>
+
+<div class="mx-auto" style="max-width: 560px;">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-3">Become an organizer</h1>
+
+            @if (!Auth.IsLoggedIn)
+            {
+                <p>Log in to request the organizer role.</p>
+                <a href="login" class="btn btn-outline-brand">Log in</a>
+            }
+            else if (_loading)
+            {
+                <p>Loading...</p>
+            }
+            else
+            {
+                @if (_message is { } m)
+                {
+                    <div class="alert @m.Css">@m.Text</div>
+                }
+
+                @if (_status?.Status is null)
+                {
+                    <p class="text-muted">Organizers can create and manage events. An admin reviews every request.</p>
+                    <button class="btn btn-outline-brand" disabled="@_saving" @onclick="SubmitAsync">Send request</button>
+                }
+                else if (_status.Status == RequestStatus.Pending)
+                {
+                    <div class="alert alert-info">Your request is being reviewed.</div>
+                }
+                else if (_status.Status == RequestStatus.Rejected)
+                {
+                    <div class="alert alert-warning">Your last request was rejected. You can send a new one.</div>
+                    <button class="btn btn-outline-brand" disabled="@_saving" @onclick="SubmitAsync">Send new request</button>
+                }
+                else if (_status.Status == RequestStatus.Approved)
+                {
+                    <div class="alert alert-success">Your request was approved. Log out and log in again to get the organizer role.</div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private OrganizerRequestStatusDto? _status;
+    private bool _loading = true;
+    private bool _saving;
+    private (string Text, string Css)? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.IsLoggedIn)
+        {
+            try
+            {
+                await LoadStatusAsync();
+            }
+            catch (Exception ex)
+            {
+                _message = ($"Could not load your request status: {ex.Message}", "alert-danger");
+            }
+        }
+
+        _loading = false;
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        _status = await Http.GetFromJsonAsync<OrganizerRequestStatusDto>("api/organizer-requests/mine");
+    }
+
+    private async Task SubmitAsync()
+    {
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsync("api/organizer-requests", null);
+
+            _message = response.StatusCode == HttpStatusCode.Accepted
+                ? ("Your request has been sent.", "alert-success")
+                : ("Your request could not be sent. Please refresh the page.", "alert-danger");
+
+            await LoadStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            _message = ($"Request failed: {ex.Message}", "alert-danger");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
