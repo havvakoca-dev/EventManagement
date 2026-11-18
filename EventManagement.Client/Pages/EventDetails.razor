@@ -72,10 +72,20 @@ else
                         @_event.VenueName<br />
                         @_event.VenueStreet, @_event.VenuePostalCode @_event.VenueCity
                     </p>
-                    <p class="mb-3">
+                    @{
+                        var percent = _event.Capacity > 0
+                            ? Math.Min(100, _event.ConfirmedCount * 100 / _event.Capacity)
+                            : 0;
+                        var barClass = percent >= 100 ? "bg-danger" : percent >= 80 ? "bg-warning" : "bg-success";
+                    }
+                    <p class="mb-2">
                         <strong><i class="bi bi-people me-2"></i>Capacity</strong><br />
-                        @_event.Capacity
+                        @_event.ConfirmedCount / @_event.Capacity registered
                     </p>
+                    <div class="progress mb-3" style="height: 8px;" role="progressbar"
+                         aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar @barClass" style="width: @percent%;"></div>
+                    </div>
                     <p class="mb-0">
                         <strong><i class="bi bi-person me-2"></i>Organizer</strong><br />
                         @(_event.OrganizerName ?? "Unknown")

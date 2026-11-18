@@ -29,4 +29,6 @@ public class EventDto
     // Only set for a logged-in user: their registration status in this event.
     // Null means "not registered" (cancelled registrations also come out as null).
     public RegistrationStatus? MyRegistrationStatus { get; set; }
+    // Only filled on the detail endpoint. Lists leave it at 0.
+    public int ConfirmedCount { get; set; }
 }
