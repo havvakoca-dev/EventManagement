@@ -6,8 +6,7 @@ namespace EventManagement.Client.Auth;
 // Keeps the login state in one place and tells components when it changes.
 public class AuthStateService(IJSRuntime js)
 {
-    // Must match the key used by AuthTokenHandler.
-    private const string TokenKey = "authToken";
+  
 
     public bool IsLoggedIn { get; private set; }
 
@@ -21,12 +20,12 @@ public class AuthStateService(IJSRuntime js)
 
     public async Task InitializeAsync()
     {
-        var token = await js.InvokeAsync<string?>("localStorage.getItem", TokenKey);
+        var token = await js.InvokeAsync<string?>("localStorage.getItem", AuthConstants.TokenKey);
 
         if (!string.IsNullOrEmpty(token) && IsExpired(token))
         {
             // Remove the stale token so it is not sent with later requests.
-            await js.InvokeVoidAsync("localStorage.removeItem", TokenKey);
+            await js.InvokeVoidAsync("localStorage.removeItem", AuthConstants.TokenKey);
             token = null;
         }
 
@@ -36,7 +35,7 @@ public class AuthStateService(IJSRuntime js)
     }
     public async Task LoginAsync(string token)
     {
-        await js.InvokeVoidAsync("localStorage.setItem", TokenKey, token);
+        await js.InvokeVoidAsync("localStorage.setItem", AuthConstants.TokenKey, token);
         IsLoggedIn = true;
         Roles = ReadRoles(token);
         OnChange?.Invoke();
@@ -44,7 +43,7 @@ public class AuthStateService(IJSRuntime js)
 
     public async Task LogoutAsync()
     {
-        await js.InvokeVoidAsync("localStorage.removeItem", TokenKey);
+        await js.InvokeVoidAsync("localStorage.removeItem", AuthConstants.TokenKey);
         IsLoggedIn = false;
         Roles = [];
         OnChange?.Invoke();

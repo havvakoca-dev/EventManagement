@@ -11,14 +11,13 @@ namespace EventManagement.Client.Auth;
 // log out and send the user to the login page.
 public class AuthTokenHandler(IJSRuntime js, AuthStateService auth, NavigationManager nav) : DelegatingHandler
 {
-    // Must match the key used by AuthStateService.
-    private const string TokenKey = "authToken";
+  
 
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
         // Read the token from localStorage on each request, so login and logout take effect immediately.
-        var token = await js.InvokeAsync<string?>("localStorage.getItem", TokenKey);
+        var token = await js.InvokeAsync<string?>("localStorage.getItem", AuthConstants.TokenKey);
         var hasToken = !string.IsNullOrEmpty(token);
 
         if (hasToken)
