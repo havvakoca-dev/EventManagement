@@ -25,6 +25,10 @@
             {
                 <div class="alert alert-success">Your password has been changed. Please log in with your new password.</div>
             }
+            @if (Expired)
+            {
+                <div class="alert alert-warning">Your session has expired. Please log in again.</div>
+            }
             @if (_error is not null)
             {
                 <div class="alert alert-danger">@_error</div>
@@ -72,6 +76,9 @@
     // Set by the profile page after a password change: /login?passwordChanged=true
     [SupplyParameterFromQuery(Name = "passwordChanged")]
     public bool PasswordChanged { get; set; }
+    // Set by the auth handler when the session expired: /login?expired=true
+    [SupplyParameterFromQuery(Name = "expired")]
+    public bool Expired { get; set; }
     private readonly LoginRequest _model = new();
     private string? _error;
     private bool _busy;
