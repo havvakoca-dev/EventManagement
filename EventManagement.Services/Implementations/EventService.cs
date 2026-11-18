@@ -31,6 +31,7 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
             return null;
 
         var dto = eventItem.ToDto();
+        dto.ConfirmedCount = await unitOfWork.Registrations.GetConfirmedCountAsync(eventId);
 
         // Anonymous visitors have no registration to look up.
         if (currentUserId is not null)
