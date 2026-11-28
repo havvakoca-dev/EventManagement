@@ -54,10 +54,12 @@ else
             <div class="col-md-6 mb-3">
                 <label class="form-label">Start</label>
                 <InputDate TValue="DateTime" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="_model.StartDate" />
+                <ValidationMessage For="() => _model.StartDate" />
             </div>
             <div class="col-md-6 mb-3">
                 <label class="form-label">End</label>
                 <InputDate TValue="DateTime" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="_model.EndDate" />
+                <ValidationMessage For="() => _model.EndDate" />
             </div>
         </div>
 
@@ -168,16 +170,7 @@ else
     private async Task SaveAsync()
     {
         _error = null;
-
-        // The API does not check the date order, so the form does.
-        if (_model.EndDate <= _model.StartDate)
-        {
-            _error = "The end date must be after the start date.";
-            return;
-        }
-
         _saving = true;
-
         try
         {
             HttpResponseMessage response = Id is null

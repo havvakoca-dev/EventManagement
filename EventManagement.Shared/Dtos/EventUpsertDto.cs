@@ -4,7 +4,7 @@ namespace EventManagement.Shared.Dtos;
 
 // Input model for creating and updating an event.
 // OrganizerId, Status and CreatedAt are intentionally absent: the server sets them.
-public class EventUpsertDto
+public class EventUpsertDto:IValidatableObject
 {
     [Required, StringLength(200)]
     public string Title { get; set; } = string.Empty;
@@ -32,4 +32,17 @@ public class EventUpsertDto
 
     [StringLength(20)]
     public string? VenuePostalCode { get; set; }
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var errors = new List<ValidationResult>();
+        if (StartDate.Date < DateTime.Today)
+        {
+            errors.Add(new ValidationResult("The start date cannot be in the past.", new[] { nameof(StartDate) }));
+        }
+        if (EndDate <= StartDate)
+        {
+            errors.Add(new ValidationResult("The end date must be after the start date.", new[] { nameof(EndDate) }));
+        }
+        return errors;
+    }
 }
