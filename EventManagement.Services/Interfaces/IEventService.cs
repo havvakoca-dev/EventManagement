@@ -21,4 +21,5 @@ public interface IEventService
 
     Task<PagedResult<EventDto>> GetMyOrganizedEventsAsync(string organizerId, int pageNumber, int pageSize);
     Task<PagedResult<EventDto>> GetAllEventsForAdminAsync(int pageNumber, int pageSize);
+    Task<EventOperationResult> ExtendEndDateAsync(int eventId, DateTime newEndDate, string currentUserId, bool isAdmin);
 }

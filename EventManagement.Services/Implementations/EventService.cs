@@ -94,6 +94,33 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
         return EventOperationResult.Success;
     }
 
+    public async Task<EventOperationResult> ExtendEndDateAsync(
+        int eventId, DateTime newEndDate, string currentUserId, bool isAdmin)
+    {
+        var (result, eventItem) = await LoadManageableEventAsync(eventId, currentUserId, isAdmin);
+        if (eventItem is null)
+            return result;
+
+        var now = DateTime.Now;
+
+        if (eventItem.Status != EventStatus.Published)
+            return EventOperationResult.InvalidState;
+
+        if (eventItem.EndDate <= now)
+            return EventOperationResult.InvalidState;
+
+        if (newEndDate <= now)
+            return EventOperationResult.InvalidEndDate;
+
+        if (newEndDate <= eventItem.EndDate)
+            return EventOperationResult.InvalidEndDate;
+
+        eventItem.EndDate = newEndDate;
+        await unitOfWork.SaveChangesAsync();
+
+        return EventOperationResult.Success;
+    }
+
     public async Task<(EventOperationResult Result, EventUpsertDto? Event)> GetEditableEventAsync(
         int eventId, string currentUserId, bool isAdmin)
     {
