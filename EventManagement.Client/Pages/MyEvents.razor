@@ -73,6 +73,7 @@ else
                         }
                         else if (ev.Status == EventStatus.Published)
                         {
+                            <a href="my-events/@ev.Id/extend" class="btn btn-sm btn-outline-brand">Extend end date</a>
                             <button class="btn btn-sm btn-outline-danger" disabled="@_busy"
                                     @onclick="() => CancelAsync(ev.Id)">
                                 Cancel event

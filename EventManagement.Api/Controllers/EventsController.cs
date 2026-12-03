@@ -83,6 +83,13 @@ public class EventsController(IEventService eventService, ICategoryService categ
         var result = await eventService.UpdateEventAsync(id, dto, CurrentUserId, IsAdmin);
         return ToActionResult(result, id);
     }
+    [Authorize(Roles = "Organizer,Admin")]
+    [HttpPut("{id:int}/end-date")]
+    public async Task<IActionResult> ExtendEndDate(int id, ExtendEndDateDto dto)
+    {
+        var result = await eventService.ExtendEndDateAsync(id, dto.EndDate, CurrentUserId, IsAdmin);
+        return ToActionResult(result, id);
+    }
 
     [Authorize(Roles = "Organizer,Admin")]
     [HttpPost("{id:int}/publish")]
@@ -127,6 +134,11 @@ public class EventsController(IEventService eventService, ICategoryService categ
             {
                 Title = "Invalid state",
                 Detail = "The event's current status does not allow this action."
+            }),
+            EventOperationResult.InvalidEndDate => BadRequest(new ProblemDetails
+            {
+                Title = "Invalid end date",
+                Detail = "The new end date must be later than the current end date and in the future."
             }),
             _ => StatusCode(StatusCodes.Status500InternalServerError)
         };

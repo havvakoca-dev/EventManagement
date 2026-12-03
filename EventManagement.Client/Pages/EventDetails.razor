@@ -65,7 +65,7 @@ else
                 <div class="card-body">
                     <p class="mb-3">
                         <strong><i class="bi bi-calendar3 me-2"></i>When</strong><br />
-                        @_event.StartDate.ToString("ddd d MMM yyyy, HH:mm") - @_event.EndDate.ToString("HH:mm")
+                        @FormatPeriod(_event.StartDate, _event.EndDate)
                     </p>
                     <p class="mb-3">
                         <strong><i class="bi bi-geo-alt me-2"></i>Where</strong><br />
@@ -226,6 +226,10 @@ else
         _message = text;
         _messageClass = cssClass;
     }
+    private static string FormatPeriod(DateTime start, DateTime end) =>
+    start.Date == end.Date
+        ? $"{start:ddd d MMM yyyy, HH:mm} - {end:HH:mm}"
+        : $"{start:ddd d MMM yyyy, HH:mm} - {end:ddd d MMM yyyy, HH:mm}";
 
     private async Task ShowProblemAsync(HttpResponseMessage response)
     {
