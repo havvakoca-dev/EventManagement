@@ -4,6 +4,7 @@
 @using System.Net.Http.Json
 @using EventManagement.Client.Auth
 @using EventManagement.Shared.Dtos
+@using EventManagement.Client.Helpers
 @inject HttpClient Http
 @inject AuthStateService Auth
 @inject NavigationManager Nav
@@ -159,6 +160,9 @@ else
                 }
 
                 _model = await response.Content.ReadFromJsonAsync<EventUpsertDto>() ?? new();
+                // The API sends UTC; the form needs local time.
+                _model.StartDate = LocalTime.ToLocal(_model.StartDate);
+                _model.EndDate = LocalTime.ToLocal(_model.EndDate);
             }
         }
         catch (Exception ex)
@@ -173,9 +177,24 @@ else
         _saving = true;
         try
         {
+            // Send a copy with UTC dates. The form keeps the local values,
+            // so if the save fails the user still sees their own time.
+            var payload = new EventUpsertDto
+            {
+                Title = _model.Title,
+                Description = _model.Description,
+                StartDate = LocalTime.ToUtc(_model.StartDate),
+                EndDate = LocalTime.ToUtc(_model.EndDate),
+                Capacity = _model.Capacity,
+                CategoryId = _model.CategoryId,
+                VenueName = _model.VenueName,
+                VenueStreet = _model.VenueStreet,
+                VenueCity = _model.VenueCity,
+                VenuePostalCode = _model.VenuePostalCode
+            };
             HttpResponseMessage response = Id is null
-                ? await Http.PostAsJsonAsync("api/events", _model)
-                : await Http.PutAsJsonAsync($"api/events/{Id}", _model);
+                ? await Http.PostAsJsonAsync("api/events", payload)
+                : await Http.PutAsJsonAsync($"api/events/{Id}", payload);
 
             // Create returns 201 and Update returns 204. Both go back to My events.
             // The Location header of Create points to a published-only endpoint, so we do not follow it.

@@ -65,7 +65,7 @@ else
                 <div class="card-body">
                     <p class="mb-3">
                         <strong><i class="bi bi-calendar3 me-2"></i>When</strong><br />
-                        @FormatPeriod(_event.StartDate, _event.EndDate)
+                        @FormatPeriod(LocalTime.ToLocal(_event.StartDate), LocalTime.ToLocal(_event.EndDate))
                     </p>
                     <p class="mb-3">
                         <strong><i class="bi bi-geo-alt me-2"></i>Where</strong><br />
