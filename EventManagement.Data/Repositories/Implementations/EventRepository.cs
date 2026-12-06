@@ -46,7 +46,7 @@ public class EventRepository : GenericRepository<Event>, IEventRepository
              .Include(e => e.Category)
              .Include(e => e.Venue)
              .Where(e => e.Status == EventStatus.Published)
-             .Where(e => e.EndDate >= DateTime.Now);
+             .Where(e => e.EndDate >= DateTime.UtcNow);
 
         if (categoryId.HasValue)
             query = query.Where(e => e.CategoryId == categoryId.Value);

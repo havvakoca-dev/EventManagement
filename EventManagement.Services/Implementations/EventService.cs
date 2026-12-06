@@ -101,7 +101,7 @@ public class EventService(IUnitOfWork unitOfWork) : IEventService
         if (eventItem is null)
             return result;
 
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
 
         if (eventItem.Status != EventStatus.Published)
             return EventOperationResult.InvalidState;
