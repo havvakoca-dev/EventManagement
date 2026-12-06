@@ -41,14 +41,23 @@
                     </div>
                     <ValidationMessage For="() => _model.Email" />
                 </div>
+            
 
-                <div class="mb-4">
+                <div class="mb-3">
                     <label class="form-label" for="password">Password</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-lock"></i></span>
                         <InputText id="password" type="password" class="form-control" @bind-Value="_model.Password" />
                     </div>
                     <ValidationMessage For="() => _model.Password" />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="confirmPassword">Confirm password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                        <InputText id="confirmPassword" type="password" class="form-control" @bind-Value="_model.ConfirmPassword" />
+                    </div>
+                    <ValidationMessage For="() => _model.ConfirmPassword" />
                 </div>
 
                 <button type="submit" class="btn text-white w-100"
