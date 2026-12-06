@@ -6,6 +6,7 @@
 @using EventManagement.Shared.Enums
 @using System.Text.Json
 @using System.Text.Json.Serialization
+@using EventManagement.Client.Helpers
 @inject HttpClient Http
 @inject AuthStateService Auth
 @inject NavigationManager Nav
@@ -33,7 +34,7 @@ else if (_event is null)
 else
 {
     <p class="mb-1"><strong>@_event.Title</strong></p>
-    <p class="text-muted">Current end: @_event.EndDate.ToString("d MMM yyyy HH:mm")</p>
+    <p class="text-muted">Current end: @LocalTime.ToLocal(_event.EndDate).ToString("d MMM yyyy HH:mm")</p>
 
     <EditForm Model="_model" OnValidSubmit="SaveAsync">
         @if (_error is not null)
@@ -77,7 +78,7 @@ else
         {
             _event = await Http.GetFromJsonAsync<EventDto>($"api/events/{Id}", JsonOptions);
             if (_event is not null)
-                _model.EndDate = _event.EndDate;
+                _model.EndDate = LocalTime.ToLocal(_event.EndDate);
 
             if (_event is not null && _event.Status != EventStatus.Published)
             {
@@ -96,7 +97,9 @@ else
         _saving = true;
         try
         {
-            var response = await Http.PutAsJsonAsync($"api/events/{Id}/end-date", _model);
+            // Send the end date in UTC, like the other dates.
+            var payload = new ExtendEndDateDto { EndDate = LocalTime.ToUtc(_model.EndDate) };
+            var response = await Http.PutAsJsonAsync($"api/events/{Id}/end-date", payload);
 
             if (response.StatusCode == HttpStatusCode.NoContent)
             {

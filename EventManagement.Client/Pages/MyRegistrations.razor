@@ -6,6 +6,7 @@
 @using EventManagement.Shared.Common
 @using EventManagement.Shared.Dtos
 @using EventManagement.Shared.Enums
+@using EventManagement.Client.Helpers
 @inject HttpClient Http
 
 <PageTitle>My registrations</PageTitle>
@@ -50,7 +51,7 @@ else
                 <div>
                     <h2 class="h6 mb-1"><a href="events/@item.EventId" class="link-dark text-decoration-none">@item.EventTitle</a></h2>
                     <div class="text-muted small">
-                        <i class="bi bi-calendar-event me-1"></i>@item.EventStartDate.ToString("d MMM yyyy HH:mm")
+                        <i class="bi bi-calendar-event me-1"></i>@LocalTime.ToLocal(item.EventStartDate).ToString("d MMM yyyy HH:mm")
                         <i class="bi bi-geo-alt ms-3 me-1"></i>@item.VenueName, @item.VenueCity
                     </div>
                     <div class="text-muted small">@item.CategoryName</div>

@@ -7,6 +7,7 @@
 @using EventManagement.Shared.Common
 @using EventManagement.Shared.Dtos
 @using EventManagement.Shared.Enums
+@using EventManagement.Client.Helpers
 @inject HttpClient Http
 @inject AuthStateService Auth
 
@@ -58,7 +59,7 @@ else
                     <tr>
                         <td><a href="events/@ev.Id" class="link-dark text-decoration-none">@ev.Title</a></td>
                         <td>@ev.OrganizerName</td>
-                        <td>@ev.StartDate.ToString("d MMM yyyy HH:mm")</td>
+                        <td>@LocalTime.ToLocal(ev.StartDate).ToString("d MMM yyyy HH:mm")</td>
                         <td><span class="badge @StatusClass(ev.Status)">@ev.Status</span></td>
                         <td class="text-end">
                             @if (ev.Status == EventStatus.Published)
