@@ -35,7 +35,7 @@ public class EventUpsertDto:IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var errors = new List<ValidationResult>();
-        if (StartDate.Date < DateTime.Today)
+        if (StartDate.Date < DateTime.UtcNow.Date)
         {
             errors.Add(new ValidationResult("The start date cannot be in the past.", new[] { nameof(StartDate) }));
         }
