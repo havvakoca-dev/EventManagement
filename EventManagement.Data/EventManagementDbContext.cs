@@ -110,15 +110,14 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
     private static void SeedEvents(ModelBuilder builder)
     {
         var createdAt = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
-
         builder.Entity<Event>().HasData(
             new Event
             {
                 Id = 1,
                 Title = "Indie Night Brussels",
                 Description = "An evening of live indie and alternative music with three up-and-coming bands.",
-                StartDate = new DateTime(2026, 11, 14, 20, 0, 0),
-                EndDate = new DateTime(2026, 11, 14, 23, 30, 0),
+                StartDate = new DateTime(2026, 11, 14, 19, 0, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2026, 11, 14, 22, 30, 0, DateTimeKind.Utc),
                 Capacity = 500,
                 Status = EventStatus.Published,
                 CreatedAt = createdAt,
@@ -131,8 +130,8 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
                 Id = 2,
                 Title = "Modern Art Weekend",
                 Description = "Guided tours and talks on contemporary art, with short workshops for visitors.",
-                StartDate = new DateTime(2026, 11, 21, 10, 0, 0),
-                EndDate = new DateTime(2026, 11, 22, 18, 0, 0),
+                StartDate = new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2026, 11, 22, 17, 0, 0, DateTimeKind.Utc),
                 Capacity = 200,
                 Status = EventStatus.Published,
                 CreatedAt = createdAt,
@@ -145,8 +144,8 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
                 Id = 3,
                 Title = "Leuven Theatre Evening",
                 Description = "A contemporary stage play followed by a Q&A with the cast.",
-                StartDate = new DateTime(2026, 12, 5, 19, 30, 0),
-                EndDate = new DateTime(2026, 12, 5, 22, 0, 0),
+                StartDate = new DateTime(2026, 12, 5, 18, 30, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2026, 12, 5, 21, 0, 0, DateTimeKind.Utc),
                 Capacity = 300,
                 Status = EventStatus.Published,
                 CreatedAt = createdAt,
@@ -159,8 +158,8 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
                 Id = 4,
                 Title = "Winter Charity Run",
                 Description = "A 5 km and 10 km charity run. All proceeds go to local community projects.",
-                StartDate = new DateTime(2026, 12, 13, 9, 0, 0),
-                EndDate = new DateTime(2026, 12, 13, 13, 0, 0),
+                StartDate = new DateTime(2026, 12, 13, 8, 0, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc),
                 Capacity = 1000,
                 Status = EventStatus.Published,
                 CreatedAt = createdAt,
@@ -173,8 +172,8 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
                 Id = 5,
                 Title = "Tech Careers Networking",
                 Description = "Meet developers, analysts and recruiters from Belgian tech companies.",
-                StartDate = new DateTime(2027, 1, 20, 18, 0, 0),
-                EndDate = new DateTime(2027, 1, 20, 21, 0, 0),
+                StartDate = new DateTime(2027, 1, 20, 17, 0, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2027, 1, 20, 20, 0, 0, DateTimeKind.Utc),
                 Capacity = 80,
                 Status = EventStatus.Published,
                 CreatedAt = createdAt,
@@ -187,8 +186,8 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
                 Id = 6,
                 Title = "Hands-on Photography Workshop",
                 Description = "A small-group workshop on composition and lighting. Limited places.",
-                StartDate = new DateTime(2027, 2, 6, 14, 0, 0),
-                EndDate = new DateTime(2027, 2, 6, 17, 0, 0),
+                StartDate = new DateTime(2027, 2, 6, 13, 0, 0, DateTimeKind.Utc),
+                EndDate = new DateTime(2027, 2, 6, 16, 0, 0, DateTimeKind.Utc),
                 Capacity = 2,
                 Status = EventStatus.Published,
                 CreatedAt = createdAt,
@@ -196,6 +195,7 @@ public class EventManagementDbContext(DbContextOptions<EventManagementDbContext>
                 VenueId = 3,
                 OrganizerId = DemoOrganizerId
             }
+    
         );
     }
 }

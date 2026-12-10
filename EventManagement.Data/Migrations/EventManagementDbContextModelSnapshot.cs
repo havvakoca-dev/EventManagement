@@ -17,7 +17,7 @@ namespace EventManagement.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -261,9 +261,9 @@ namespace EventManagement.Data.Migrations
                             CategoryId = 1,
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "An evening of live indie and alternative music with three up-and-coming bands.",
-                            EndDate = new DateTime(2026, 11, 14, 23, 30, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2026, 11, 14, 22, 30, 0, 0, DateTimeKind.Utc),
                             OrganizerId = "b2c3d4e5-0001-4000-8000-000000000001",
-                            StartDate = new DateTime(2026, 11, 14, 20, 0, 0, 0, DateTimeKind.Unspecified),
+                            StartDate = new DateTime(2026, 11, 14, 19, 0, 0, 0, DateTimeKind.Utc),
                             Status = "Published",
                             Title = "Indie Night Brussels",
                             VenueId = 1
@@ -275,9 +275,9 @@ namespace EventManagement.Data.Migrations
                             CategoryId = 5,
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Guided tours and talks on contemporary art, with short workshops for visitors.",
-                            EndDate = new DateTime(2026, 11, 22, 18, 0, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2026, 11, 22, 17, 0, 0, 0, DateTimeKind.Utc),
                             OrganizerId = "b2c3d4e5-0001-4000-8000-000000000001",
-                            StartDate = new DateTime(2026, 11, 21, 10, 0, 0, 0, DateTimeKind.Unspecified),
+                            StartDate = new DateTime(2026, 11, 21, 9, 0, 0, 0, DateTimeKind.Utc),
                             Status = "Published",
                             Title = "Modern Art Weekend",
                             VenueId = 2
@@ -289,9 +289,9 @@ namespace EventManagement.Data.Migrations
                             CategoryId = 9,
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "A contemporary stage play followed by a Q&A with the cast.",
-                            EndDate = new DateTime(2026, 12, 5, 22, 0, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2026, 12, 5, 21, 0, 0, 0, DateTimeKind.Utc),
                             OrganizerId = "b2c3d4e5-0001-4000-8000-000000000001",
-                            StartDate = new DateTime(2026, 12, 5, 19, 30, 0, 0, DateTimeKind.Unspecified),
+                            StartDate = new DateTime(2026, 12, 5, 18, 30, 0, 0, DateTimeKind.Utc),
                             Status = "Published",
                             Title = "Leuven Theatre Evening",
                             VenueId = 3
@@ -303,9 +303,9 @@ namespace EventManagement.Data.Migrations
                             CategoryId = 8,
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "A 5 km and 10 km charity run. All proceeds go to local community projects.",
-                            EndDate = new DateTime(2026, 12, 13, 13, 0, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2026, 12, 13, 12, 0, 0, 0, DateTimeKind.Utc),
                             OrganizerId = "b2c3d4e5-0001-4000-8000-000000000001",
-                            StartDate = new DateTime(2026, 12, 13, 9, 0, 0, 0, DateTimeKind.Unspecified),
+                            StartDate = new DateTime(2026, 12, 13, 8, 0, 0, 0, DateTimeKind.Utc),
                             Status = "Published",
                             Title = "Winter Charity Run",
                             VenueId = 4
@@ -317,9 +317,9 @@ namespace EventManagement.Data.Migrations
                             CategoryId = 6,
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "Meet developers, analysts and recruiters from Belgian tech companies.",
-                            EndDate = new DateTime(2027, 1, 20, 21, 0, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2027, 1, 20, 20, 0, 0, 0, DateTimeKind.Utc),
                             OrganizerId = "b2c3d4e5-0001-4000-8000-000000000001",
-                            StartDate = new DateTime(2027, 1, 20, 18, 0, 0, 0, DateTimeKind.Unspecified),
+                            StartDate = new DateTime(2027, 1, 20, 17, 0, 0, 0, DateTimeKind.Utc),
                             Status = "Published",
                             Title = "Tech Careers Networking",
                             VenueId = 2
@@ -331,9 +331,9 @@ namespace EventManagement.Data.Migrations
                             CategoryId = 3,
                             CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "A small-group workshop on composition and lighting. Limited places.",
-                            EndDate = new DateTime(2027, 2, 6, 17, 0, 0, 0, DateTimeKind.Unspecified),
+                            EndDate = new DateTime(2027, 2, 6, 16, 0, 0, 0, DateTimeKind.Utc),
                             OrganizerId = "b2c3d4e5-0001-4000-8000-000000000001",
-                            StartDate = new DateTime(2027, 2, 6, 14, 0, 0, 0, DateTimeKind.Unspecified),
+                            StartDate = new DateTime(2027, 2, 6, 13, 0, 0, 0, DateTimeKind.Utc),
                             Status = "Published",
                             Title = "Hands-on Photography Workshop",
                             VenueId = 3
